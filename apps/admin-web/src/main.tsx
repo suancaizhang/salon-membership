@@ -4,6 +4,8 @@ import { Alert, App, Button, ConfigProvider, Drawer, Empty, Form, Input, Modal, 
 import zhCN from 'antd/locale/zh_CN';
 import QRCode from 'qrcode';
 import type { OwnerInvitation, StoreSummary } from '@salon/contracts';
+import { salonTheme } from '../../shared-web/theme';
+import '../../shared-web/tokens.css';
 import './styles.css';
 import SupportWorkbench from './support-workbench';
 
@@ -73,7 +75,7 @@ function Workbench() {
 
   if (checking) return <div className="loading-screen">正在打开工作台…</div>;
   if (!authenticated) return <div className="login-layout">
-    <section className="login-story"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>SALON WORKSPACE</small></span></div>
+    <section className="login-story"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>平台管理</small></span></div>
       <div className="story-copy"><span className="eyebrow light">为认真经营的小店</span><h1>把日常理顺，<br/>让信任长久。</h1><p>从一家门店开始。<br/>清楚记录每一份授权，踏实做好每一步准备。</p></div>
       <div className="story-foot">门店会员与收款平台 <span>01 / 门店开通</span></div>
     </section>
@@ -89,14 +91,14 @@ function Workbench() {
 
   if (role === 'support' || section === 'cases') return <SupportWorkbench role={role} stores={stores} request={request} logout={logout} back={() => setSection('stores')}/>;
   return <div className="workspace">
-    <aside className="sidebar"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>SALON WORKSPACE</small></span></div>
+    <aside className="sidebar"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>平台管理</small></span></div>
       <div className="nav-caption">平台运营</div><div className="nav-active"><span>▤</span> 门店管理 <span className="nav-count">{stores.length}</span></div>
       <button className="nav-guide" onClick={() => setGuide(true)}><span>◎</span> 开通指引</button>
       <button className="nav-guide" onClick={() => setSection('cases')}>客服案件</button>
-      <div className="sidebar-bottom"><span className="status-dot"/> 开发验收环境<p>每一步准备，都有记录。</p><small>青禾 · T01</small></div>
+      <div className="sidebar-bottom"><span className="status-dot"/> 开发验收环境<p>每一步准备，都有记录。</p><small>青禾 · 门店与会员管理</small></div>
     </aside>
     <div className="main-shell"><header className="topbar"><span><span className="muted">平台</span><span className="breadcrumb-slash">/</span>门店管理</span><div className="account"><span className="avatar">运</span><span>平台运营</span><Button type="text" onClick={logout}>退出登录</Button></div></header>
-      <main><section className="page-heading"><div><span className="eyebrow">让经营，从容开始</span><h1>每家小店，都有自己的开始。</h1><p className="muted">创建门店、核对资料，再把专属工作台交给店主。</p></div><Button type="primary" size="large" onClick={openCreate}><span className="plus">＋</span>新建门店</Button></section>
+      <main><section className="page-heading"><div><span className="eyebrow">平台运营</span><h1>门店管理</h1><p className="muted">创建门店、核对资料，为店主开通访问权限。</p></div><Button type="primary" size="large" onClick={openCreate}><span className="plus">＋</span>新建门店</Button></section>
         <section className="metrics" aria-label="门店概况"><div><span>已建门店</span><strong>{stores.length.toString().padStart(2, '0')}</strong><small>从这里开始筹备</small></div><div><span>待店主领取</span><strong>{(stores.length - assigned).toString().padStart(2, '0')}</strong><small>发送一次性授权码</small></div><div><span>已绑定店主</span><strong>{assigned.toString().padStart(2, '0')}</strong><small>可以进入商家工作台</small></div><div className="metric-note"><span className="leaf">✳</span><b>先准备，再营业。</b><p>创建门店不启动试用期。<br/>配置中的门店暂不开放收款与售卡。</p></div></section>
         <section className="store-section"><div className="section-heading"><div><h2>门店名单 <span>{stores.length}</span></h2><p>每家门店独立授权，店主只看得到自己获授权的门店。</p></div><Button onClick={() => refresh().catch(showError)} disabled={loading}>刷新列表</Button></div>
           <Table<StoreSummary> rowKey="id" dataSource={stores} pagination={{ pageSize: 8, hideOnSinglePage: true }} scroll={{ x: 760 }}
@@ -104,9 +106,9 @@ function Workbench() {
             columns={[
               { title: '门店', key: 'store', render: (_, store) => <div className="store-cell"><span className="store-monogram">{store.name.slice(0, 1)}</span><div><b>{store.name}</b><small>{store.address}</small></div></div> },
               { title: '营业状态', key: 'status', width: 110, render: () => <Tag color="gold" variant="filled">配置中</Tag> },
-              { title: '店主授权', key: 'owner', width: 135, render: (_, store) => store.ownerAssigned ? <span className="assigned"><i/>店主已绑定</span> : <span className="muted">等待领取</span> },
-              { title: '创建时间', key: 'created', width: 125, render: (_, store) => <span className="table-time">{date(store.createdAt)}</span> },
-              { title: '操作', key: 'action', width: 115, render: (_, store) => store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button> },
+              { title: '店主授权', key: 'owner', width: 150, render: (_, store) => store.ownerAssigned ? <span className="assigned"><i/>店主已绑定</span> : <span className="muted">等待领取</span> },
+              { title: '创建时间', key: 'created', width: 160, render: (_, store) => <span className="table-time">{date(store.createdAt)}</span> },
+              { title: '操作', key: 'action', width: 160, render: (_, store) => store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button> },
             ]}/>
         </section><section className="steps-strip"><span>开通三步</span><div><b>01</b> 创建门店</div><i>→</i><div><b>02</b> 发送授权码</div><i>→</i><div><b>03</b> 店主登录领取</div><button onClick={() => setGuide(true)}>查看指引 ↗</button></section>
         <footer className="page-footer">青禾 · 陪伴每一家认真经营的小店<span>数据按店隔离 · 操作有据可查</span></footer>
@@ -132,4 +134,4 @@ function Workbench() {
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<React.StrictMode><ConfigProvider locale={zhCN} theme={{ token: { colorPrimary: '#245b47', borderRadius: 8, colorText: '#1f3029', fontFamily: 'Inter, "Microsoft YaHei", sans-serif', controlHeight: 40 } }}><App><Workbench/></App></ConfigProvider></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><ConfigProvider locale={zhCN} theme={salonTheme}><App><Workbench/></App></ConfigProvider></React.StrictMode>);

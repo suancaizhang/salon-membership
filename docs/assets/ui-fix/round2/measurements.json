@@ -1,0 +1,3294 @@
+{
+  "metrics": [
+    {
+      "label": "01-owner-login-live",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1000,
+      "buttons": [
+        {
+          "text": "登录管理工作台",
+          "x": 880,
+          "y": 564,
+          "width": 400,
+          "height": 55
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "与商家小程序使用相同开发身份",
+          "id": "identity",
+          "aria": null,
+          "label": "开发身份",
+          "x": 880,
+          "y": 485,
+          "width": 400,
+          "height": 55
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(243, 244, 230)",
+          "background": "rgb(36, 91, 71)"
+        },
+        {
+          "text": "把日常经营，理得清楚。",
+          "font": "12px",
+          "color": "rgb(217, 229, 210)",
+          "background": "rgb(36, 91, 71)"
+        },
+        {
+          "text": "使用已获门店授权的商家身份。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "当前为模拟登录，仅供本地验收；正式微信网站扫码登录尚未开放。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        }
+      ]
+    },
+    {
+      "label": "02-owner-daily-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1444,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": 152,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": 204,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 1372,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查看当日退款与撤销",
+          "x": 280,
+          "y": 1368,
+          "width": 158,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "business-day",
+          "aria": null,
+          "label": "营业日",
+          "x": 1230,
+          "y": 257,
+          "width": 170,
+          "height": 46
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "营业日：2026-11-13（北京时间） · 更新于 2026/11/13 18:29:39",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "按系统记账日计算净额，不代表已经盘点核对。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "原现金实收 − 退款记账 − 错误登记撤销",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按系统记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按记账日，无现金支出",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际收款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际退款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "按服务发生日统计，包含已完成免单，不等同于当日收款。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 / 0 份 · 按服务发生日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 · 实收为零",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "03-owner-daily-ipad-portrait",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "scrollHeight": 1705,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 24,
+          "y": 72,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 172,
+          "y": 72,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 656,
+          "y": 16,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查看当日退款与撤销",
+          "x": 24,
+          "y": 1637,
+          "width": 158,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "business-day",
+          "aria": null,
+          "label": "营业日",
+          "x": 574,
+          "y": 372,
+          "width": 170,
+          "height": 46
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "营业日：2026-11-13（北京时间） · 更新于 2026/11/13 18:29:39",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "按系统记账日计算净额，不代表已经盘点核对。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "原现金实收 − 退款记账 − 错误登记撤销",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按系统记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按记账日，无现金支出",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际收款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际退款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "按服务发生日统计，包含已完成免单，不等同于当日收款。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 / 0 份 · 按服务发生日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 · 实收为零",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "04-owner-daily-ipad-landscape",
+      "viewport": {
+        "width": 1024,
+        "height": 768
+      },
+      "scrollWidth": 1024,
+      "scrollHeight": 1579,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 16,
+          "y": 148,
+          "width": 167,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 16,
+          "y": 200,
+          "width": 167,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 92,
+          "y": 1511,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查看当日退款与撤销",
+          "x": 224,
+          "y": 1511,
+          "width": 158,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "business-day",
+          "aria": null,
+          "label": "营业日",
+          "x": 830,
+          "y": 245,
+          "width": 170,
+          "height": 46
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "营业日：2026-11-13（北京时间） · 更新于 2026/11/13 18:29:39",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "按系统记账日计算净额，不代表已经盘点核对。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "原现金实收 − 退款记账 − 错误登记撤销",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 240, 223)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按系统记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按记账日，无现金支出",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际收款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 笔 · 按实际退款日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "1 笔 · 按记账日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "按服务发生日统计，包含已完成免单，不等同于当日收款。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 / 0 份 · 按服务发生日",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "¥",
+          "font": "18px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "0 单 · 实收为零",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "05-owner-approvals",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1000,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": 152,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": 204,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 928,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "刷新记录",
+          "x": 1287,
+          "y": 303,
+          "width": 88,
+          "height": 44
+        }
+      ],
+      "inputs": [],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "显示 2 条，按批准时间倒序，最多展示最近 100 条。金额单位：元。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "06-owner-refund-list",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1000,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": 152,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": 204,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 928,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查询原单",
+          "x": 662,
+          "y": 346,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "全部现金单",
+          "x": 762,
+          "y": 346,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "查看与处理",
+          "x": 1177,
+          "y": 506,
+          "width": 102,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "输入原订单的完整编号",
+          "id": "refund-search",
+          "aria": null,
+          "label": "按原订单编号查询",
+          "x": 292,
+          "y": 357,
+          "width": 330,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "2026-11-13",
+          "font": "11.6667px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "07-owner-refund-detail",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1194,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": -42,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": 10,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 928,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查询原单",
+          "x": 662,
+          "y": 152,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "全部现金单",
+          "x": 762,
+          "y": 152,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "查看与处理",
+          "x": 1177,
+          "y": 312,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "返回现金单列表",
+          "x": 1245,
+          "y": 455,
+          "width": 130,
+          "height": 44
+        },
+        {
+          "text": "创建现金处理申请",
+          "x": 305,
+          "y": 899,
+          "width": 650,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "输入原订单的完整编号",
+          "id": "refund-search",
+          "aria": null,
+          "label": "按原订单编号查询",
+          "x": 292,
+          "y": 163,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "refund-kind",
+          "aria": null,
+          "label": "处理类型",
+          "x": 317,
+          "y": 756,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "refund-reason",
+          "aria": null,
+          "label": "申请原因",
+          "x": 305,
+          "y": 843,
+          "width": 650,
+          "height": 44
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "2026-11-13",
+          "font": "11.6667px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "08-owner-members",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1479,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": 152,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": 204,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 1407,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "保存会员档案",
+          "x": 459,
+          "y": 520,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查找会员",
+          "x": 687,
+          "y": 754,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "刷新会员与认领",
+          "x": 787,
+          "y": 754,
+          "width": 130,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 1166,
+          "y": 1266,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 1166,
+          "y": 1355,
+          "width": 102,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "member-name",
+          "aria": null,
+          "label": "会员称呼（可选）",
+          "x": 459,
+          "y": 404,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "member-phone",
+          "aria": null,
+          "label": "会员手机号（可不填）",
+          "x": 459,
+          "y": 462,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": "输入完整会员编号或11位手机号",
+          "id": "member-search",
+          "aria": null,
+          "label": "会员编号或完整手机号",
+          "x": 317,
+          "y": 765,
+          "width": 330,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "无需绑定微信即可建档。手机号可选，重复号码保留不同会员编号。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "09-owner-claim-detail",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 2316,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": -1164,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": -1112,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 928,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "保存会员档案",
+          "x": 459,
+          "y": -796,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查找会员",
+          "x": 687,
+          "y": -562,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "刷新会员与认领",
+          "x": 787,
+          "y": -562,
+          "width": 130,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 1166,
+          "y": -50,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 1166,
+          "y": 39,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "返回认领列表",
+          "x": 1259,
+          "y": 188,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "核验绑定",
+          "x": 305,
+          "y": 899,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "拒绝本次申请",
+          "x": 405,
+          "y": 899,
+          "width": 116,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "member-name",
+          "aria": null,
+          "label": "会员称呼（可选）",
+          "x": 459,
+          "y": -912,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "member-phone",
+          "aria": null,
+          "label": "会员手机号（可不填）",
+          "x": 459,
+          "y": -854,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": "输入完整会员编号或11位手机号",
+          "id": "member-search",
+          "aria": null,
+          "label": "会员编号或完整手机号",
+          "x": 317,
+          "y": -551,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-member",
+          "aria": null,
+          "label": "选定会员档案",
+          "x": 317,
+          "y": 519,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-code",
+          "aria": null,
+          "label": "顾客出示的核验码",
+          "x": 305,
+          "y": 606,
+          "width": 650,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "claim-reason",
+          "aria": null,
+          "label": "核验依据或拒绝原因",
+          "x": 305,
+          "y": 742,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核对本人身份与原会员资料",
+          "x": 305,
+          "y": 865,
+          "width": 22,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "无需绑定微信即可建档。手机号可选，重复号码保留不同会员编号。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "请当面核对顾客手机上的本次申请与核验码；手机号和姓名不能单独证明归属。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "填写顾客本次申请出示的8位核验码。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "至少4字，拒绝原因会向申请顾客展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "10-owner-members-ipad",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "scrollWidth": 768,
+      "scrollHeight": 2732,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 24,
+          "y": -1343,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 172,
+          "y": -1343,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 656,
+          "y": -1399,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "保存会员档案",
+          "x": 203,
+          "y": -780,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查找会员",
+          "x": 431,
+          "y": -546,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "刷新会员与认领",
+          "x": 531,
+          "y": -546,
+          "width": 130,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 70,
+          "y": 137,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "核验此申请",
+          "x": 70,
+          "y": 366,
+          "width": 102,
+          "height": 44
+        },
+        {
+          "text": "返回认领列表",
+          "x": 603,
+          "y": 513,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "核验绑定",
+          "x": 49,
+          "y": 1224,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "拒绝本次申请",
+          "x": 149,
+          "y": 1224,
+          "width": 116,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "member-name",
+          "aria": null,
+          "label": "会员称呼（可选）",
+          "x": 203,
+          "y": -896,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "member-phone",
+          "aria": null,
+          "label": "会员手机号（可不填）",
+          "x": 203,
+          "y": -838,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": "输入完整会员编号或11位手机号",
+          "id": "member-search",
+          "aria": null,
+          "label": "会员编号或完整手机号",
+          "x": 61,
+          "y": -535,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-member",
+          "aria": null,
+          "label": "选定会员档案",
+          "x": 61,
+          "y": 845,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-code",
+          "aria": null,
+          "label": "顾客出示的核验码",
+          "x": 49,
+          "y": 932,
+          "width": 650,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "claim-reason",
+          "aria": null,
+          "label": "核验依据或拒绝原因",
+          "x": 49,
+          "y": 1067,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核对本人身份与原会员资料",
+          "x": 49,
+          "y": 1190,
+          "width": 22,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "无需绑定微信即可建档。手机号可选，重复号码保留不同会员编号。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "请当面核对顾客手机上的本次申请与核验码；手机号和姓名不能单独证明归属。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "填写顾客本次申请出示的8位核验码。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "至少4字，拒绝原因会向申请顾客展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "11-owner-recovery-detail",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 2436,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": -516,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": -464,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 1696,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查询恢复案件",
+          "x": 662,
+          "y": -322,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "刷新恢复待办",
+          "x": 790,
+          "y": -322,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查看恢复案件",
+          "x": 1155,
+          "y": -99,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "重查恢复案件",
+          "x": 1131,
+          "y": 60,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "返回恢复列表",
+          "x": 1259,
+          "y": 60,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "核验并恢复原会员",
+          "x": 305,
+          "y": 1187,
+          "width": 144,
+          "height": 44
+        },
+        {
+          "text": "证据不足转争议保护",
+          "x": 461,
+          "y": 1187,
+          "width": 158,
+          "height": 44
+        },
+        {
+          "text": "拒绝恢复申请",
+          "x": 631,
+          "y": 1187,
+          "width": 116,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "输入顾客出示的完整恢复申请编号",
+          "id": "recovery-search",
+          "aria": null,
+          "label": "恢复申请编号查询",
+          "x": 292,
+          "y": -311,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-code",
+          "aria": null,
+          "label": "目标顾客出示的恢复核验码",
+          "x": 305,
+          "y": 506,
+          "width": 650,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-method",
+          "aria": null,
+          "label": "核验方式",
+          "x": 317,
+          "y": 652,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-evidence",
+          "aria": null,
+          "label": "核验依据",
+          "x": 305,
+          "y": 739,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-reason",
+          "aria": null,
+          "label": "处理原因",
+          "x": 305,
+          "y": 896,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核实身份与原会员归属",
+          "x": 305,
+          "y": 1019,
+          "width": 22,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "先核对原会员、原归属和目标账号申请。证据不足请转争议保护，保留原会员与历史。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "尚无现场线索。线索不能代替店主核验。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "填写目标账号本次恢复申请出示的8位码。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "恢复原会员或解除争议保护时，至少填写8字的充分依据。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "至少4字，处理原因会向申请顾客展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "提交时重新检查绑定版本；核验依据仅向本店店主展示，处理原因会向本人展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未处理，不改变原绑定。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "前序 首次认领",
+          "font": "11.6667px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "12-owner-recovery-confirm",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 2436,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 20,
+          "y": -1046,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 20,
+          "y": -994,
+          "width": 199,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 96,
+          "y": 1166,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查询恢复案件",
+          "x": 662,
+          "y": -852,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "刷新恢复待办",
+          "x": 790,
+          "y": -852,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查看恢复案件",
+          "x": 1155,
+          "y": -629,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "重查恢复案件",
+          "x": 1131,
+          "y": -470,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "返回恢复列表",
+          "x": 1259,
+          "y": -470,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "核验并恢复原会员",
+          "x": 305,
+          "y": 657,
+          "width": 144,
+          "height": 44
+        },
+        {
+          "text": "证据不足转争议保护",
+          "x": 461,
+          "y": 657,
+          "width": 158,
+          "height": 44
+        },
+        {
+          "text": "拒绝恢复申请",
+          "x": 631,
+          "y": 657,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "",
+          "x": 930,
+          "y": 253,
+          "width": 44,
+          "height": 44
+        },
+        {
+          "text": "暂不处理",
+          "x": 730,
+          "y": 689,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "确认恢复与换绑",
+          "x": 826,
+          "y": 689,
+          "width": 130,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "输入顾客出示的完整恢复申请编号",
+          "id": "recovery-search",
+          "aria": null,
+          "label": "恢复申请编号查询",
+          "x": 292,
+          "y": -841,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-code",
+          "aria": null,
+          "label": "目标顾客出示的恢复核验码",
+          "x": 305,
+          "y": -24,
+          "width": 650,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-method",
+          "aria": null,
+          "label": "核验方式",
+          "x": 317,
+          "y": 122,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-evidence",
+          "aria": null,
+          "label": "核验依据",
+          "x": 305,
+          "y": 209,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-reason",
+          "aria": null,
+          "label": "处理原因",
+          "x": 305,
+          "y": 366,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核实身份与原会员归属",
+          "x": 305,
+          "y": 489,
+          "width": 22,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家管理",
+          "font": "12px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "我的门店 · 2",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(232, 237, 225)"
+        },
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "先核对原会员、原归属和目标账号申请。证据不足请转争议保护，保留原会员与历史。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "尚无现场线索。线索不能代替店主核验。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "填写目标账号本次恢复申请出示的8位码。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "恢复原会员或解除争议保护时，至少填写8字的充分依据。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "至少4字，处理原因会向申请顾客展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "提交时重新检查绑定版本；核验依据仅向本店店主展示，处理原因会向本人展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未处理，不改变原绑定。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "前序 首次认领",
+          "font": "11.6667px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "13-owner-recovery-mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "scrollWidth": 390,
+      "scrollHeight": 2910,
+      "buttons": [
+        {
+          "text": "青禾 · 城北店",
+          "x": 16,
+          "y": -124,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "青禾 · 城南店",
+          "x": 164,
+          "y": -124,
+          "width": 140,
+          "height": 44
+        },
+        {
+          "text": "退出登录",
+          "x": 286,
+          "y": -180,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "",
+          "x": 328,
+          "y": 99,
+          "width": 46,
+          "height": 53
+        },
+        {
+          "text": "查询恢复案件",
+          "x": 16,
+          "y": 324,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "刷新恢复待办",
+          "x": 144,
+          "y": 324,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "查看恢复案件",
+          "x": 54,
+          "y": 624,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "重查恢复案件",
+          "x": 237,
+          "y": 759,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "返回恢复列表",
+          "x": 37,
+          "y": 827,
+          "width": 116,
+          "height": 44
+        },
+        {
+          "text": "核验并恢复原会员",
+          "x": 37,
+          "y": 2067,
+          "width": 144,
+          "height": 44
+        },
+        {
+          "text": "证据不足转争议保护",
+          "x": 193,
+          "y": 2067,
+          "width": 158,
+          "height": 44
+        },
+        {
+          "text": "拒绝恢复申请",
+          "x": 37,
+          "y": 2123,
+          "width": 116,
+          "height": 44
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "输入顾客出示的完整恢复申请编号",
+          "id": "recovery-search",
+          "aria": null,
+          "label": "恢复申请编号查询",
+          "x": 28,
+          "y": 279,
+          "width": 318,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-code",
+          "aria": null,
+          "label": "目标顾客出示的恢复核验码",
+          "x": 37,
+          "y": 1336,
+          "width": 316,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-method",
+          "aria": null,
+          "label": "核验方式",
+          "x": 49,
+          "y": 1482,
+          "width": 274,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-evidence",
+          "aria": null,
+          "label": "核验依据",
+          "x": 37,
+          "y": 1569,
+          "width": 316,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "recovery-reason",
+          "aria": null,
+          "label": "处理原因",
+          "x": 37,
+          "y": 1752,
+          "width": 316,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核实身份与原会员归属",
+          "x": 37,
+          "y": 1875,
+          "width": 22,
+          "height": 22
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "青禾 · 店主工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "先核对原会员、原归属和目标账号申请。证据不足请转争议保护，保留原会员与历史。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "尚无现场线索。线索不能代替店主核验。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "填写目标账号本次恢复申请出示的8位码。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "恢复原会员或解除争议保护时，至少填写8字的充分依据。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "至少4字，处理原因会向申请顾客展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "提交时重新检查绑定版本；核验依据仅向本店店主展示，处理原因会向本人展示。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未处理，不改变原绑定。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "前序 首次认领",
+          "font": "11.6667px",
+          "color": "rgb(32, 59, 50)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "14-admin-stores",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1230,
+      "buttons": [
+        {
+          "text": "◎ 开通指引",
+          "x": 24,
+          "y": 254,
+          "width": 170,
+          "height": 46
+        },
+        {
+          "text": "客服案件",
+          "x": 24,
+          "y": 309,
+          "width": 170,
+          "height": 46
+        },
+        {
+          "text": "退出登录",
+          "x": 1318,
+          "y": 16,
+          "width": 80,
+          "height": 44
+        },
+        {
+          "text": "＋新建门店",
+          "x": 1261,
+          "y": 156,
+          "width": 137,
+          "height": 44
+        },
+        {
+          "text": "刷新列表",
+          "x": 1283,
+          "y": 494,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查看指引 ↗",
+          "x": 1297,
+          "y": 1085,
+          "width": 76,
+          "height": 44
+        }
+      ],
+      "inputs": [],
+      "textStyles": [
+        {
+          "text": "平台管理",
+          "font": "12px",
+          "color": "rgb(175, 193, 181)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "平台运营",
+          "font": "12px",
+          "color": "rgb(145, 171, 155)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "青禾 · 门店与会员管理",
+          "font": "12px",
+          "color": "rgb(175, 193, 179)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "平台",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "平台运营",
+          "font": "12px",
+          "color": "rgb(102, 121, 107)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "创建门店、核对资料，为店主开通访问权限。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "从这里开始筹备",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "发送一次性授权码",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "可以进入商家工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市验收路19号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "15-admin-create-store",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 1230,
+      "buttons": [
+        {
+          "text": "◎ 开通指引",
+          "x": 24,
+          "y": 254,
+          "width": 170,
+          "height": 46
+        },
+        {
+          "text": "客服案件",
+          "x": 24,
+          "y": 309,
+          "width": 170,
+          "height": 46
+        },
+        {
+          "text": "退出登录",
+          "x": 1318,
+          "y": 16,
+          "width": 80,
+          "height": 44
+        },
+        {
+          "text": "＋新建门店",
+          "x": 1261,
+          "y": 156,
+          "width": 137,
+          "height": 44
+        },
+        {
+          "text": "刷新列表",
+          "x": 1283,
+          "y": 494,
+          "width": 88,
+          "height": 44
+        },
+        {
+          "text": "查看指引 ↗",
+          "x": 1297,
+          "y": 1085,
+          "width": 76,
+          "height": 44
+        },
+        {
+          "text": "",
+          "x": 1086,
+          "y": 16,
+          "width": 24,
+          "height": 24
+        },
+        {
+          "text": "创建门店",
+          "x": 1086,
+          "y": 740,
+          "width": 330,
+          "height": 55
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "例如：青禾理发 · 南门店",
+          "id": "name",
+          "aria": null,
+          "label": "门店名称",
+          "x": 1086,
+          "y": 189,
+          "width": 330,
+          "height": 44
+        },
+        {
+          "placeholder": "省市区、街道及门牌号",
+          "id": "address",
+          "aria": null,
+          "label": "门店地址",
+          "x": 1086,
+          "y": 287,
+          "width": 330,
+          "height": 88
+        },
+        {
+          "placeholder": "店主或门店负责人",
+          "id": "contactName",
+          "aria": null,
+          "label": "联系人",
+          "x": 1086,
+          "y": 429,
+          "width": 330,
+          "height": 44
+        },
+        {
+          "placeholder": "用于门店开通联系",
+          "id": "contactPhone",
+          "aria": null,
+          "label": "联系电话",
+          "x": 1086,
+          "y": 527,
+          "width": 330,
+          "height": 44
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "平台管理",
+          "font": "12px",
+          "color": "rgb(175, 193, 181)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "平台运营",
+          "font": "12px",
+          "color": "rgb(145, 171, 155)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "青禾 · 门店与会员管理",
+          "font": "12px",
+          "color": "rgb(175, 193, 179)",
+          "background": "rgb(24, 62, 49)"
+        },
+        {
+          "text": "平台",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "平台运营",
+          "font": "12px",
+          "color": "rgb(102, 121, 107)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "创建门店、核对资料，为店主开通访问权限。",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(243, 245, 239)"
+        },
+        {
+          "text": "从这里开始筹备",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "发送一次性授权码",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "可以进入商家工作台",
+          "font": "12px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市验收路19号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "已完成授权",
+          "font": "14px",
+          "color": "rgb(82, 100, 88)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "16-merchant-stores-dom",
+      "viewport": {
+        "width": 400,
+        "height": 1000
+      },
+      "scrollWidth": 400,
+      "scrollHeight": 1079,
+      "buttons": [
+        {
+          "text": "进入门店",
+          "x": 159,
+          "y": 383,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "查看门店信息码",
+          "x": 257,
+          "y": 383,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "进入门店",
+          "x": 159,
+          "y": 593,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "查看门店信息码",
+          "x": 257,
+          "y": 593,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "扫描授权码",
+          "x": 34,
+          "y": 877,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "确认领取",
+          "x": 200,
+          "y": 877,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "刷新门店",
+          "x": 21,
+          "y": 959,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "退出登录",
+          "x": 311,
+          "y": 959,
+          "width": 58,
+          "height": 46
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "粘贴完整的店主或收银授权码",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 821,
+          "width": 322,
+          "height": 44
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家工作台",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(243, 245, 238)"
+        },
+        {
+          "text": "把日常理顺，让信任长久",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(243, 245, 238)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未正式营业，不开放收款、充值或售卡。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未正式营业，不开放收款、充值或售卡。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "店主领取平台授权，收银领取店主发出的完整授权码。",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "17-merchant-workspace-dom",
+      "viewport": {
+        "width": 400,
+        "height": 1000
+      },
+      "scrollWidth": 400,
+      "scrollHeight": 5515,
+      "buttons": [
+        {
+          "text": "进入门店",
+          "x": 159,
+          "y": 383,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "查看门店信息码",
+          "x": 257,
+          "y": 383,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "进入门店",
+          "x": 159,
+          "y": 593,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "查看门店信息码",
+          "x": 257,
+          "y": 593,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "扫描授权码",
+          "x": 34,
+          "y": 877,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "确认领取",
+          "x": 200,
+          "y": 877,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "服务与人员设置",
+          "x": 257,
+          "y": 1059,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "选择服务 洗剪吹",
+          "x": 34,
+          "y": 1192,
+          "width": 272,
+          "height": 44
+        },
+        {
+          "text": "主要服务人员 小林",
+          "x": 34,
+          "y": 1295,
+          "width": 322,
+          "height": 44
+        },
+        {
+          "text": "保存散客单",
+          "x": 34,
+          "y": 1434,
+          "width": 76,
+          "height": 46
+        },
+        {
+          "text": "查看订单 5227f1ff",
+          "x": 34,
+          "y": 1627,
+          "width": 106,
+          "height": 46
+        },
+        {
+          "text": "刷新服务与订单",
+          "x": 34,
+          "y": 1685,
+          "width": 99,
+          "height": 46
+        },
+        {
+          "text": "查询基础日结",
+          "x": 34,
+          "y": 1886,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "text": "保存现场会员",
+          "x": 34,
+          "y": 3171,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "text": "查找现场会员",
+          "x": 34,
+          "y": 3326,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "text": "保存现场恢复线索",
+          "x": 34,
+          "y": 3895,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "text": "邀请收银",
+          "x": 302,
+          "y": 3957,
+          "width": 54,
+          "height": 46
+        },
+        {
+          "text": "停用授权",
+          "x": 298,
+          "y": 4085,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "刷新当前门店权限",
+          "x": 34,
+          "y": 5314,
+          "width": 112,
+          "height": 46
+        },
+        {
+          "text": "刷新门店",
+          "x": 21,
+          "y": 5395,
+          "width": 58,
+          "height": 46
+        },
+        {
+          "text": "退出登录",
+          "x": 311,
+          "y": 5395,
+          "width": 58,
+          "height": 46
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "粘贴完整的店主或收银授权码",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 821,
+          "width": 322,
+          "height": 44
+        },
+        {
+          "placeholder": "日结日期 YYYY-MM-DD",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 1836,
+          "width": 322,
+          "height": 44
+        },
+        {
+          "placeholder": "会员称呼（可选）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3005,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "会员手机号（可不填）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3105,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "按会员编号或完整手机号查找",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3259,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "恢复申请编号（顾客出示）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3581,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "顾客恢复核验码",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3681,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "现场恢复线索",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3781,
+          "width": 322,
+          "height": 94
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "商家工作台",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(243, 245, 238)"
+        },
+        {
+          "text": "把日常理顺，让信任长久",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(243, 245, 238)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未正式营业，不开放收款、充值或售卡。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "西安市日结验收路18号",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "尚未正式营业，不开放收款、充值或售卡。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "店主领取平台授权，收银领取店主发出的完整授权码。",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "当前身份：店主。所有操作仅适用于此门店。",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "散客单 · 保存服务单后，再确认实际收款",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "按默认售价计算",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "显示最近100单，可查看原始服务、售价及人员记录。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "小林 · 2026/11/13 00:01:00",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "按北京时间自然日统计，未结算草稿不计入服务消费。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "业务日 2026-11-13",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "这些口径不能直接相加。退款保留原收款和消费；净额按现金实收减当日记账退款与撤销计算，尚未实际核对。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "更新于 2026/11/13 18:29:47",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "手机号可不填；重复号码保留独立档案。认领由店主在 Web 核验。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "请顾客在目标账号提交恢复申请并当面出示编号与核验码。这里只追加线索，店主在 Web 独立核验；不更换账号或手机号。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "授权有效",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "授权有效",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "选择与案件相关的会员，授权指定客服只读1小时；可随时撤销。",
+          "font": "28px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "暂无会员资料，暂不能授予会员读取权限。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "暂无平台分配的客服案件。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:29:47",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:29:47",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:29:47",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:26:21",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:26:21",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:26:21",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:37",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:37",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:37",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:37",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:37",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "2026/11/13 18:24:36",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    },
+    {
+      "label": "18-customer-recovery-dom",
+      "viewport": {
+        "width": 400,
+        "height": 1000
+      },
+      "scrollWidth": 400,
+      "scrollHeight": 1534,
+      "buttons": [
+        {
+          "text": "进入这家门店",
+          "x": 35,
+          "y": 266,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "扫描门店信息码",
+          "x": 199,
+          "y": 266,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "进入 青禾 · 城南店",
+          "x": 35,
+          "y": 477,
+          "width": 146,
+          "height": 46
+        },
+        {
+          "text": "按手机号申请",
+          "x": 35,
+          "y": 709,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "按会员编号申请",
+          "x": 199,
+          "y": 709,
+          "width": 156,
+          "height": 46
+        },
+        {
+          "text": "提交认领申请",
+          "x": 35,
+          "y": 838,
+          "width": 114,
+          "height": 46
+        },
+        {
+          "text": "刷新本店会员与申请",
+          "x": 35,
+          "y": 892,
+          "width": 158,
+          "height": 46
+        },
+        {
+          "text": "刷新账户恢复进展",
+          "x": 35,
+          "y": 1327,
+          "width": 143,
+          "height": 46
+        },
+        {
+          "text": "顾客退出登录",
+          "x": 16,
+          "y": 1414,
+          "width": 114,
+          "height": 46
+        }
+      ],
+      "inputs": [
+        {
+          "placeholder": "门店编号或 salon-store 信息码",
+          "id": "",
+          "aria": null,
+          "x": 35,
+          "y": 202,
+          "width": 319,
+          "height": 46
+        },
+        {
+          "placeholder": "认领手机号",
+          "id": "",
+          "aria": null,
+          "x": 35,
+          "y": 774,
+          "width": 319,
+          "height": 46
+        }
+      ],
+      "textStyles": [
+        {
+          "text": "开发验收模式 · 独立顾客身份",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(243, 245, 238)"
+        },
+        {
+          "text": "信息码用于选择门店，不是支付码。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "首次来源不限制在其他店建会员；不同门店各自核验。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "更换微信或手机号时，保留原会员编号，由店主核对原归属后处理；申请不自动变更绑定。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "原会员编号 HY-C788C5E3-ECC2-4679-989A-874F23955495 · 139****0009",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "恢复申请编号",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "向店主或收银当面出示本次申请与核验码",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        },
+        {
+          "text": "证据不足时保持争议保护，需补充核验，不会自动解除。",
+          "font": "24px",
+          "color": "rgb(82, 100, 72)",
+          "background": "rgb(255, 255, 255)"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "fixtures": {
+    "storeId": "7e7d2957-248c-4a27-93d6-c0ed8c783706",
+    "memberNo": "HY-C788C5E3-ECC2-4679-989A-874F23955495"
+  }
+}

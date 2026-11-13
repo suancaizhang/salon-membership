@@ -1,0 +1,317 @@
+{
+  "styles": [
+    {
+      "screen": "01-owner-login-live",
+      "text": "商家管理",
+      "font": "12px",
+      "color": "rgb(243, 244, 230)",
+      "background": "rgb(36, 91, 71)",
+      "contrast": 7.1
+    },
+    {
+      "screen": "01-owner-login-live",
+      "text": "把日常经营，理得清楚。",
+      "font": "12px",
+      "color": "rgb(217, 229, 210)",
+      "background": "rgb(36, 91, 71)",
+      "contrast": 6.04
+    },
+    {
+      "screen": "01-owner-login-live",
+      "text": "使用已获门店授权的商家身份。",
+      "font": "14px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(243, 245, 239)",
+      "contrast": 5.75
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "商家管理",
+      "font": "12px",
+      "color": "rgb(32, 59, 50)",
+      "background": "rgb(232, 237, 225)",
+      "contrast": 10.17
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "我的门店 · 2",
+      "font": "12px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(232, 237, 225)",
+      "contrast": 5.31
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "青禾 · 店主工作台",
+      "font": "12px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(243, 245, 239)",
+      "contrast": 5.75
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "¥",
+      "font": "18px",
+      "color": "rgb(32, 59, 50)",
+      "background": "rgb(232, 240, 223)",
+      "contrast": 10.36
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "原现金实收 − 退款记账 − 错误登记撤销",
+      "font": "14px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(232, 240, 223)",
+      "contrast": 5.41
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "¥",
+      "font": "18px",
+      "color": "rgb(32, 59, 50)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 12.12
+    },
+    {
+      "screen": "02-owner-daily-desktop",
+      "text": "1 笔 · 按记账日",
+      "font": "14px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 6.32
+    },
+    {
+      "screen": "06-owner-refund-list",
+      "text": "2026-11-13",
+      "font": "11.6667px",
+      "color": "rgb(32, 59, 50)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 12.12
+    },
+    {
+      "screen": "14-admin-stores",
+      "text": "平台管理",
+      "font": "12px",
+      "color": "rgb(175, 193, 181)",
+      "background": "rgb(24, 62, 49)",
+      "contrast": 6.27
+    },
+    {
+      "screen": "14-admin-stores",
+      "text": "平台运营",
+      "font": "12px",
+      "color": "rgb(145, 171, 155)",
+      "background": "rgb(24, 62, 49)",
+      "contrast": 4.8
+    },
+    {
+      "screen": "14-admin-stores",
+      "text": "青禾 · 门店与会员管理",
+      "font": "12px",
+      "color": "rgb(175, 193, 179)",
+      "background": "rgb(24, 62, 49)",
+      "contrast": 6.26
+    },
+    {
+      "screen": "14-admin-stores",
+      "text": "平台运营",
+      "font": "12px",
+      "color": "rgb(102, 121, 107)",
+      "background": "rgb(243, 245, 239)",
+      "contrast": 4.24
+    },
+    {
+      "screen": "14-admin-stores",
+      "text": "从这里开始筹备",
+      "font": "12px",
+      "color": "rgb(82, 100, 88)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 6.32
+    },
+    {
+      "screen": "16-merchant-stores-dom",
+      "text": "商家工作台",
+      "font": "24px",
+      "color": "rgb(82, 100, 72)",
+      "background": "rgb(243, 245, 238)",
+      "contrast": 5.83
+    },
+    {
+      "screen": "16-merchant-stores-dom",
+      "text": "西安市日结验收路18号",
+      "font": "28px",
+      "color": "rgb(82, 100, 72)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 6.41
+    },
+    {
+      "screen": "16-merchant-stores-dom",
+      "text": "尚未正式营业，不开放收款、充值或售卡。",
+      "font": "24px",
+      "color": "rgb(82, 100, 72)",
+      "background": "rgb(255, 255, 255)",
+      "contrast": 6.41
+    }
+  ],
+  "controls": [
+    {
+      "screen": "10-owner-members-ipad",
+      "buttons": [],
+      "inputs": [
+        {
+          "placeholder": null,
+          "id": "member-name",
+          "aria": null,
+          "label": "会员称呼（可选）",
+          "x": 203,
+          "y": -896,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "member-phone",
+          "aria": null,
+          "label": "会员手机号（可不填）",
+          "x": 203,
+          "y": -838,
+          "width": 360,
+          "height": 44
+        },
+        {
+          "placeholder": "输入完整会员编号或11位手机号",
+          "id": "member-search",
+          "aria": null,
+          "label": "会员编号或完整手机号",
+          "x": 61,
+          "y": -535,
+          "width": 330,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-member",
+          "aria": null,
+          "label": "选定会员档案",
+          "x": 61,
+          "y": 845,
+          "width": 608,
+          "height": 22
+        },
+        {
+          "placeholder": null,
+          "id": "claim-code",
+          "aria": null,
+          "label": "顾客出示的核验码",
+          "x": 49,
+          "y": 932,
+          "width": 650,
+          "height": 44
+        },
+        {
+          "placeholder": null,
+          "id": "claim-reason",
+          "aria": null,
+          "label": "核验依据或拒绝原因",
+          "x": 49,
+          "y": 1067,
+          "width": 650,
+          "height": 66
+        },
+        {
+          "placeholder": null,
+          "id": "",
+          "aria": null,
+          "label": "已核对本人身份与原会员资料",
+          "x": 49,
+          "y": 1190,
+          "width": 22,
+          "height": 22
+        }
+      ]
+    },
+    {
+      "screen": "14-admin-stores",
+      "buttons": [],
+      "inputs": []
+    },
+    {
+      "screen": "17-merchant-workspace-dom",
+      "buttons": [],
+      "inputs": [
+        {
+          "placeholder": "粘贴完整的店主或收银授权码",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 821,
+          "width": 322,
+          "height": 44
+        },
+        {
+          "placeholder": "日结日期 YYYY-MM-DD",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 1836,
+          "width": 322,
+          "height": 44
+        },
+        {
+          "placeholder": "会员称呼（可选）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3005,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "会员手机号（可不填）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3105,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "按会员编号或完整手机号查找",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3259,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "恢复申请编号（顾客出示）",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3581,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "顾客恢复核验码",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3681,
+          "width": 322,
+          "height": 46
+        },
+        {
+          "placeholder": "现场恢复线索",
+          "id": "",
+          "aria": null,
+          "x": 34,
+          "y": 3781,
+          "width": 322,
+          "height": 94
+        }
+      ]
+    }
+  ]
+}

@@ -1,18 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Checkbox, Empty, Input, Modal, Select, Spin, Table, Tag } from 'antd';
+import { Alert, Button, Checkbox, Empty, Input, Modal, Select, Spin, Tag } from 'antd';
 import { completeCashRefundInput, requestCashRefundInput, type CashRefundRequest, type CompleteCashRefundInput, type OwnerCashRefundList, type RequestCashRefundInput } from '@salon/contracts';
 import { request, RequestError } from './request';
 import { displayTime, money } from './format';
+import { ResponsiveRecords, useDetailFocus, useFormProtection, useGuardedAction, useValidationFocus } from './ui';
 
 type Item = OwnerCashRefundList['items'][number];
 type Pending = { action: 'request'; input: RequestCashRefundInput } | { action: 'complete'; input: CompleteCashRefundInput };
 const localTime = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 23);
 const status = (item: Item) => item.request?.completion ? item.request.completion.kind === 'refund' ? '现金退款已登记' : '错误登记已撤销' : item.request ? '待处理' : '未申请';
 
-function RefundDetail({ item, storeId, onChanged, onAccessError }: { item: Item; storeId: string; onChanged: (value: CashRefundRequest) => void; onAccessError: (err: unknown) => void }) {
+function RefundDetail({ item, storeId, onClose, onChanged, onAccessError }: { item: Item; storeId: string; onClose: () => void; onChanged: (value: CashRefundRequest) => void; onAccessError: (err: unknown) => void }) {
   const [data, setData] = useState(item.request); const [kind, setKind] = useState<RequestCashRefundInput['kind']>(item.request?.kind || 'refund');
   const [reason, setReason] = useState(''); const [evidence, setEvidence] = useState(''); const [occurred, setOccurred] = useState(localTime);
   const [confirmed, setConfirmed] = useState(false); const [modal, setModal] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const [attempted,setAttempted]=useState(false);
   const storageKey = `cash-refund:${storeId}:${item.receipt.orderId}`;
   const [pending, setPending] = useState<Pending | undefined>(() => {
     try { const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null');
@@ -48,14 +50,17 @@ function RefundDetail({ item, storeId, onChanged, onAccessError }: { item: Item;
     } finally { inFlight.current = false; if (live.current) setBusy(false); }
   }
   function start() {
-    setError('');
+    setAttempted(true);setError('');
     if (!confirmed || evidence.trim().length < 4 || !occurred) { setError('请填写有效时间、至少4字的依据并勾选事实确认'); return; }
     const parsed = new Date(occurred + '+08:00');
     if (!Number.isFinite(parsed.getTime())) { setError('请填写有效的北京时间'); return; }
     setModal(true);
   }
   const done = data?.completion; const locked = busy || !!pending;
-  return <section className="panel refund-detail" aria-label="现金处理详情"><h2>原收款与处理记录</h2>
+  const detailRef=useDetailFocus();
+  useValidationFocus(detailRef,error);
+  useFormProtection(!done && !!(reason || evidence || confirmed), !!pending && !done);
+  return <section className="panel refund-detail detail-panel" ref={detailRef} tabIndex={-1} aria-label="现金处理详情"><div className="report-toolbar"><h2>原收款与处理记录</h2><Button onClick={onClose}>返回现金单列表</Button></div>
     <dl className="refund-facts"><dt>原订单</dt><dd>{item.receipt.orderId}</dd><dt>现金收款凭证</dt><dd>{item.receipt.number}</dd>
       <dt>原现金实收</dt><dd>¥{money(item.receipt.amountFen)} · 原价 ¥{money(item.receipt.originalTotalFen)}</dd>
       <dt>服务与收款</dt><dd>服务日 {item.receipt.serviceDay} · 收款记账 {displayTime(item.receipt.bookedAt)}</dd>
@@ -69,13 +74,13 @@ function RefundDetail({ item, storeId, onChanged, onAccessError }: { item: Item;
         <label htmlFor="refund-reason">申请原因</label><Input id="refund-reason" value={reason} maxLength={300} disabled={locked} onChange={e => setReason(e.target.value)}/>
         <Button type="primary" disabled={locked || reason.trim().length < 2} onClick={() => void send({ action: 'request', input: { requestId: crypto.randomUUID(), kind, reason: reason.trim() } })}>创建现金处理申请</Button></div>
         : <div className="refund-form"><Alert type="info" title={data.kind === 'refund' ? `仅在已实际退妥 ¥${money(item.receipt.amountFen)} 后登记` : '仅用于原登记错误且未收到现金，不产生现金退款支出'}/>
-          <label htmlFor="refund-evidence">退款凭据或更正依据</label><Input.TextArea id="refund-evidence" value={evidence} maxLength={300} disabled={locked} onChange={e => setEvidence(e.target.value)}/>
+          <label htmlFor="refund-evidence">退款凭据或更正依据</label><Input.TextArea id="refund-evidence" value={evidence} maxLength={300} disabled={locked} status={attempted&&evidence.trim().length<4?'error':undefined} aria-invalid={attempted&&evidence.trim().length<4} aria-describedby="refund-evidence-help" onChange={e => setEvidence(e.target.value)}/><small id="refund-evidence-help" className="muted">至少4字，填写已留存的退款凭据或更正依据。</small>
           <label htmlFor="refund-time">实际发生时间（北京时间）</label><Input id="refund-time" type="datetime-local" step="0.001" value={occurred} disabled={locked} onChange={e => setOccurred(e.target.value)}/>
           <Checkbox checked={confirmed} disabled={locked} onChange={e => setConfirmed(e.target.checked)}>{data.kind === 'refund' ? '已实际退妥整单现金' : '确认原登记错误且未真实收款'}</Checkbox>
           <Button type="primary" disabled={locked} onClick={start}>登记处理完成</Button></div>}
       {pending && <Button loading={busy} disabled={busy} onClick={() => void send(pending)}>核实原处理登记</Button>}
     </>}
-    <Modal open={modal} title={data?.kind === 'refund' ? '确认已实际退妥' : '确认撤销错误登记'} okText={data?.kind === 'refund' ? '确认完成退款登记' : '确认完成撤销登记'} cancelText="暂不登记" onCancel={() => setModal(false)} onOk={() => {
+    <Modal centered className="confirmation-modal" open={modal} title={data?.kind === 'refund' ? '确认已实际退妥' : '确认撤销错误登记'} okText={data?.kind === 'refund' ? '确认完成退款登记' : '确认完成撤销登记'} cancelText="暂不登记" onCancel={() => setModal(false)} onOk={() => {
       if (!data) return;
       const common = { requestId: crypto.randomUUID(), evidence: evidence.trim(), occurredAt: new Date(occurred + '+08:00').toISOString() };
       void send({ action: 'complete', input: data.kind === 'refund' ? { ...common, kind: 'refund', cashReturned: true } : { ...common, kind: 'correction', noCashCollected: true } });
@@ -86,6 +91,7 @@ function RefundDetail({ item, storeId, onChanged, onAccessError }: { item: Item;
 export default function CashRefundsView({ storeId, initialDay, onAccessError }: { storeId: string; initialDay?: string; onAccessError: (error: unknown) => void }) {
   const [list, setList] = useState<OwnerCashRefundList>(); const [selected, setSelected] = useState<Item>(); const [error, setError] = useState('');
   const [query, setQuery] = useState(''); const [filter, setFilter] = useState(initialDay ? `day/${initialDay}` : ''); const [attempt, setAttempt] = useState(0);
+  const run=useGuardedAction();const listRef=useRef<HTMLElement>(null);
   useEffect(() => {
     const controller = new AbortController(); setList(undefined); setSelected(undefined); setError('');
     request<OwnerCashRefundList>(`/merchant/owner/stores/${storeId}/cash-refunds${filter ? '/' + filter : ''}`, undefined, controller.signal)
@@ -93,18 +99,18 @@ export default function CashRefundsView({ storeId, initialDay, onAccessError }: 
       .catch(err => { if (!controller.signal.aborted) { onAccessError(err); setError((err as Error).message); } });
     return () => controller.abort();
   }, [storeId, filter, attempt, onAccessError]);
-  return <div><div className="report-toolbar"><h2>现金退款</h2><Input aria-label="按原订单编号查询" placeholder="原订单编号" value={query} onChange={e => setQuery(e.target.value)} style={{ width: 310 }}/><Button onClick={() => {
-    if (!/^[0-9a-f-]{36}$/i.test(query.trim())) { setError('请填写完整的原订单编号'); return; } setFilter(`order/${query.trim()}`); setAttempt(n => n + 1);
-  }}>查询原单</Button><Button onClick={() => { setFilter(''); setAttempt(n => n + 1); }}>全部现金单</Button></div>
+  return <div><h2>现金退款</h2><form className="search-form" onSubmit={e=>{
+    e.preventDefault();if (!/^[0-9a-f-]{36}$/i.test(query.trim())) { setError('请填写完整的原订单编号'); return; } run(()=>{setFilter(`order/${query.trim()}`);setAttempt(n=>n+1);});
+  }}><label htmlFor="refund-search">按原订单编号查询</label><div className="report-toolbar"><Input id="refund-search" placeholder="输入原订单的完整编号" value={query} onChange={e=>setQuery(e.target.value)} allowClear/><Button htmlType="submit">查询原单</Button><Button onClick={()=>run(()=>{setFilter('');setQuery('');setAttempt(n=>n+1);})}>全部现金单</Button></div></form>
     {filter.startsWith('day/') && <p>发生或记账于 {filter.slice(4)} 的退款与撤销</p>}
     {error && <Alert type="error" title={error} action={<Button onClick={() => setAttempt(n => n + 1)}>重试现金处理查询</Button>}/>}
     {!list && !error && <Spin/>}
-    {list && <section className="panel">{!list.items.length ? <Empty description="没有符合条件的本店现金单"/> : <Table<Item> rowKey={item => item.receipt.id} pagination={false} dataSource={list.items} columns={[
-      { title: '原收款', render: (_, item) => <><div>{item.receipt.number}</div><small>{item.receipt.bookedDay}</small></> },
-      { title: '整单金额', render: (_, item) => '¥' + money(item.receipt.amountFen) }, { title: '处理进展', render: (_, item) => status(item) },
-      { title: '操作', render: (_, item) => <Button onClick={() => setSelected(item)}>查看与处理</Button> },
+    {list && <section className="panel" ref={listRef} tabIndex={-1}>{!list.items.length ? <Empty description="没有符合条件的本店现金单"/> : <ResponsiveRecords<Item> rowKey={item => item.receipt.id} dataSource={list.items} renderCard={item=><><h3>¥{money(item.receipt.amountFen)} · {status(item)}</h3><p>{item.receipt.bookedDay} · {item.receipt.serviceStaff.name}</p><p className="record-number">{item.receipt.number}</p><Button onClick={()=>run(()=>setSelected(item))}>查看与处理</Button></>} columns={[
+      { title: '原收款', width:350, render: (_, item) => <><div className="record-number">{item.receipt.number}</div><small>{item.receipt.bookedDay}</small></> },
+      { title: '整单金额', width:130, render: (_, item) => '¥' + money(item.receipt.amountFen) }, { title: '处理进展', width:160, render: (_, item) => status(item) },
+      { title: '操作', width:160, render: (_, item) => <Button onClick={() => run(()=>setSelected(item))}>查看与处理</Button> },
     ]}/>}{list.hasMore && <p className="muted">仅显示最近100笔，待处理优先；更早记录请按完整原订单编号查询。</p>}</section>}
-    {selected && <RefundDetail key={selected.receipt.id} item={selected} storeId={storeId} onAccessError={onAccessError} onChanged={value => {
+    {selected && <RefundDetail key={selected.receipt.id} item={selected} storeId={storeId} onClose={()=>run(()=>{setSelected(undefined);listRef.current?.focus();listRef.current?.scrollIntoView({block:'start'});})} onAccessError={onAccessError} onChanged={value => {
       setSelected(old => old ? { ...old, request: value } : old);
       setList(old => old ? { ...old, items: old.items.map(item => item.receipt.id === value.receiptId ? { ...item, request: value } : item) } : old);
     }}/>}

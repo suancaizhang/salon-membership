@@ -29,7 +29,14 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
     { key: 'correction', title: '错误登记撤销', amount: data.corrections.amountFen, note: `${data.corrections.count} 笔 · 按记账日，无现金支出` },
     { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '原现金实收 − 退款记账 − 错误登记撤销' },
   ];
-  return <section aria-label="日结汇总"><div className="summary-grid">{cards.map(card => <article className="metric" key={card.key}><h3>{card.title}</h3><div className="metric-value"><small>¥</small><span data-testid={`${card.key}-amount`}>{money(card.amount)}</span></div><p>{card.note}</p></article>)}</div>
-    <div className="panel summary-note"><Alert type="info" showIcon title="人工确认 · 尚未核对" description="不同口径分别展示，请勿相加作为现金收入。退款保留原收款与服务消费；实际退款日和补登记日可不同，净额只按记账日。"/><p className="muted">营业日：{data.businessDay}（北京时间） · 更新于 {displayTime(data.generatedAt)}</p><Button onClick={onRefunds}>查看当日退款与撤销</Button></div>
+  const groups = [
+    { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'refund-booked', 'correction'] },
+    { title: '实际收退款与外部补录', description: '实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。', keys: ['external', 'refund', 'external-booked'] },
+    { title: '服务消费', description: '按服务发生日统计，包含已完成免单，不等同于当日收款。', keys: ['service', 'waived'] },
+  ];
+  return <section aria-label="日结汇总">
+    <div className="summary-note"><Alert type="info" showIcon title="人工确认 · 尚未核对" description="不同口径分别展示，请勿相加作为现金收入。退款保留原收款与服务消费；实际退款日和补登记日可不同，净额只按记账日。"/><p className="muted">营业日：{data.businessDay}（北京时间） · 更新于 {displayTime(data.generatedAt)}</p></div>
+    {groups.map(group=><section className="summary-group" key={group.title} aria-label={group.title}><h3>{group.title}</h3><p className="muted">{group.description}</p><div className="summary-grid">{group.keys.map(key=>cards.find(card=>card.key===key)!).map(card=><article className={'metric'+(card.key==='cash-net'?' metric-primary':'')} key={card.key}><h4>{card.title}</h4><div className="metric-value"><small>¥</small><span data-testid={`${card.key}-amount`}>{money(card.amount)}</span></div><p>{card.note}</p></article>)}</div></section>)}
+    <Button onClick={onRefunds}>查看当日退款与撤销</Button>
   </section>;
 }

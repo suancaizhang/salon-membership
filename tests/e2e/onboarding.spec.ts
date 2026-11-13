@@ -5,7 +5,7 @@ test('运营创建门店并展示一次性店主授权码，刷新后门店仍�
   await page.getByLabel('运营邮箱').fill('e2e@test.local');
   await page.getByLabel('登录密码').fill('e2e-password-for-tests-only');
   await page.getByRole('button', { name: '登录工作台' }).click();
-  await expect(page.getByRole('heading', { name: '每家小店，都有自己的开始。' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '门店管理', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '新建门店' }).first().click();
   await page.getByLabel('门店名称').fill('青禾理发 · 南门店');
   await page.getByLabel('门店地址').fill('西安市碑林区南门测试路18号');

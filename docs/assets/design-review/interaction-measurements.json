@@ -1,0 +1,18 @@
+{
+  "unsavedAfterTab": "",
+  "fieldError": "请填写有效手机号或留空",
+  "refreshHasTabs": 0,
+  "selected": {
+    "top": 1427.421875,
+    "documentTop": 2084.421875,
+    "scrollY": 657,
+    "viewportHeight": 1000,
+    "active": "核验此申请"
+  },
+  "ipad": {
+    "viewportWidth": 768,
+    "sidebar": 250,
+    "content": 518,
+    "table": 380
+  }
+}
