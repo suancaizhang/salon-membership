@@ -41,8 +41,8 @@ const web = await createServer({ configFile: 'apps/admin-web/vite.config.ts', se
   define: { API_BASE_URL: JSON.stringify('/api'), DEV_LOGIN: 'true' },
   resolve: { alias: { '@tarojs/components': resolve('tests/e2e/preview/taro-components.tsx'), '@tarojs/taro': resolve('tests/e2e/preview/taro.ts') } },
   plugins: [{ name: 'test-only-merchant-preview', configureServer(server) {
-    server.middlewares.use('/merchant-preview', async (_req,res) => {
-      const source = '/@fs/' + resolve('tests/e2e/preview/merchant.tsx').replaceAll('\\','/');
+    for (const kind of ['merchant', 'customer']) server.middlewares.use('/'+kind+'-preview', async (_req,res) => {
+      const source = '/@fs/' + resolve('tests/e2e/preview/'+kind+'.tsx').replaceAll('\\','/');
       const html = await server.transformIndexHtml('/merchant-preview', `<html><head><title>商家交互验收</title><style>body{margin:0;background:#f3f5ee;font-family:sans-serif}#root{width:750px;zoom:.52}button{cursor:pointer}input{box-sizing:border-box;width:100%}.page{box-sizing:border-box}.brand-name,.brand-caption,.title,.subtitle,.body-text,.note,.card-title,.eyebrow{display:block}</style></head><body><div id="root"></div><script type="module" src="${source}"></script></body></html>`);
       res.setHeader('Content-Type','text/html; charset=utf-8'); res.end(html);
     });

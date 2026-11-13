@@ -32,6 +32,31 @@ export const grantCaseInput = z.object({ requestId: z.uuid(), memberIds: z.array
 export type GrantCaseInput = z.infer<typeof grantCaseInput>;
 export interface CaseSummary { id: string; storeId: string; supportUserId: string; reason: string; createdAt: string; grant: { id: string; expiresAt: string; revokedAt: string | null } | null }
 export interface MemberSummary { id: string; displayName: string }
+export const memberPhone = z.string().trim().regex(/^1[3-9]\d{9}$/, '请填写有效的11位手机号');
+export const createMemberInput = z.object({ requestId: z.uuid(), displayName: z.string().trim().max(80).default('').transform(v => v || '未填写称呼'), phone: memberPhone.nullable().default(null) }).strict();
+export type CreateMemberInput = z.input<typeof createMemberInput>;
+export const searchMembersInput = z.object({ phone: memberPhone.optional(), memberNo: z.string().trim().min(1).max(50).optional() }).strict();
+export type SearchMembersInput = z.infer<typeof searchMembersInput>;
+export interface MemberProfile { id: string; storeId: string; memberNo: string; displayName: string; phoneMasked: string | null; source: 'legacy_t02' | 'owner_web' | 'merchant_mini'; createdBy: string | null; createdAt: string; duplicatePhoneCount: number }
+export interface MemberDirectory { items: MemberProfile[]; limit: number; hasMore: boolean }
+export const enterCustomerStoreInput = z.object({ requestId: z.uuid(), storeId: z.uuid() }).strict();
+export type EnterCustomerStoreInput = z.infer<typeof enterCustomerStoreInput>;
+export interface CustomerStorefront { id: string; name: string; address: string }
+export interface CustomerContext { firstStoreId: string | null; currentStoreId: string | null; stores: CustomerStorefront[]; hasMore: boolean }
+export const requestMemberClaimInput = z.object({ requestId: z.uuid(), phone: memberPhone.optional(), memberNo: z.string().trim().min(1).max(50).optional() }).strict()
+  .refine(v => !!v.phone !== !!v.memberNo, '请选择手机号或会员编号其中一项');
+export type RequestMemberClaimInput = z.infer<typeof requestMemberClaimInput>;
+export interface MemberClaimDecision { id: string; outcome: 'approved' | 'rejected'; reason: string; decidedAt: string }
+export interface CustomerMemberClaim { id: string; storeId: string; phoneMasked: string | null; requestedMemberNo: string | null; submittedAt: string; verificationCode: string | null; decision: MemberClaimDecision | null }
+export interface CustomerMember { id: string; storeId: string; memberNo: string; displayName: string; phoneMasked: string | null }
+export interface CustomerMembership { store: CustomerStorefront; member: CustomerMember | null; claims: CustomerMemberClaim[]; hasMore: boolean }
+export const decideMemberClaimInput = z.discriminatedUnion('outcome', [
+  z.object({ requestId: z.uuid(), outcome: z.literal('approved'), memberId: z.uuid(), verificationCode: z.string().trim().regex(/^[A-F0-9]{8}$/), identityVerified: z.literal(true), reason: z.string().trim().min(4).max(300) }).strict(),
+  z.object({ requestId: z.uuid(), outcome: z.literal('rejected'), reason: z.string().trim().min(4).max(300) }).strict(),
+]);
+export type DecideMemberClaimInput = z.infer<typeof decideMemberClaimInput>;
+export interface OwnerMemberClaim { id: string; storeId: string; customerId: string; phoneMasked: string | null; requestedMemberNo: string | null; submittedAt: string; candidates: MemberProfile[]; hasMoreCandidates: boolean; decision: MemberClaimDecision | null }
+export interface OwnerMemberClaims { items: OwnerMemberClaim[]; limit: number; hasMore: boolean }
 export interface AuditSummary { id: string; action: string; subjectId: string; caseId: string | null; grantId: string | null; createdAt: string }
 export const publishServiceInput = z.object({
   requestId: z.uuid(), serviceId: z.uuid(), expectedVersion: z.int().min(0).max(2147483646),

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-export const useLoad = (fn: () => void) => useEffect(fn, []);
+export const useLoad = (fn: (options: Record<string,string>) => void) => useEffect(() => fn(Object.fromEntries(new URLSearchParams(window.location.search))), []);
 export const useDidShow = (fn: () => void) => useEffect(fn, []);
 export default {
   async request({url,method,data,header}: {url:string;method:string;data?:unknown;header:Record<string,string>}) {

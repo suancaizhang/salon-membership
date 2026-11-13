@@ -4,7 +4,7 @@
 > 日期：2026-11-13
 > 产品基线：[产品设计 v0.2](01-product-design.md)
 > 配套：[首版开发计划](03-development-plan.md)
-> 当前工程：T01–T06 本地开发与自动化验收完成，最新状态见 [T06 开发记录](10-t06-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
+> 当前工程：T01–T07 本地开发与自动化验收完成，最新状态见 [T07 开发记录](11-t07-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
 
 > T06 范围增量：现金整单退款与错误登记撤销由店主 Web 管理，小程序保留现场申请；范围、验收及实际交付状态见 [T06](10-t06-development.md)。业务依赖仍为 T05。
 
@@ -169,6 +169,8 @@ erDiagram
 | `support_access_grants` | 客服、门店、案件、允许动作、资源范围、到期时间、授权者；所有访问留痕 |
 | `members` | 店内会员编号、可选称呼、电话密文与检索值、身份争议状态；`store_id + member_no` 唯一 |
 | `member_bindings` | 会员、用户、绑定/解绑时间、核验人及依据；每会员至多一个有效绑定，不自动合并重复档案 |
+| `customer_profiles / customer_store_entries`（T07） | 顾客首次来源、当前访问与只追加到访事实分开；门店公开信息通过有顾客身份限制的 `salon_customer_store` 投影读取，不给顾客开全表 `stores` 权限 |
+| `member_claims / member_claim_decisions`（T07） | 顾客只见本人申请；店主在Web选定匹配档案、核验本次申请码并留依据，决定/绑定/审计同事务；独立只追加事实、不覆盖原归属。无手机号按编号，重号人工选定；换绑/解绑后续T08增加 |
 | `identity_cases` | 认领、换号换微信、重复档案、争议核验的状态与处理记录 |
 | `store_visits` | 用户、门店、首次来源、最近访问；消费门店另由订单确定 |
 | `services` / `offer_versions` | 服务稳定 ID 与在售状态；储值/次卡套餐不可变版本、实付、赠额/总次数、服务约束、价格规则、合同版本 |

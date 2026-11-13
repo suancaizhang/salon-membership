@@ -185,4 +185,5 @@ export { CashSettlement } from './cash-settlement';
 export { OrderAdjustments } from './order-adjustments';
 export { OwnerManagement } from './owner-management';
 export { CashRefunds } from './cash-refunds';
+export { MemberIdentity } from './member-identity';
 

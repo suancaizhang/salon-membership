@@ -6,11 +6,12 @@ import { json, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds } from '@salon/business';
+import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity } from '@salon/business';
 import { createStoreInput, createCaseInput, grantCaseInput, publishServiceInput, saveServiceStaffInput, createWalkInInput, settleCashInput, dailySummaryDay, approvePriceInput, completeWaiverInput, recordExternalInput, requestCashRefundInput, completeCashRefundInput } from '@salon/contracts';
 import type { Database } from '@salon/db';
 import { DevelopmentWechatLogin, RealWechatLogin } from './wechat';
 import { merchantDevelopmentInput as identityInput, type ApiMeta } from '@salon/contracts';
+import { createMemberInput, searchMembersInput, enterCustomerStoreInput, requestMemberClaimInput, decideMemberClaimInput } from '@salon/contracts';
 
 export interface ApplicationOptions {
   db: Database;
@@ -68,8 +69,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T06' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T06', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T07' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T07', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -308,6 +309,53 @@ class OwnerCashRefundController {
   }
 }
 
+@ApiTags('T07 现场会员建档')
+@Controller('api/merchant/stores/:storeId/member-directory')
+class MerchantMembersController {
+  constructor(@Inject(MemberIdentity) private readonly members: MemberIdentity) {}
+  @Get() list(@Req() req: Request, @Param('storeId') storeId: string) { return this.members.list(merchantToken(req), uuid.parse(storeId)); }
+  @Post() @HttpCode(200)
+  create(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) { return this.members.create(merchantToken(req), uuid.parse(storeId), createMemberInput.parse(body)); }
+  @Post('search') @HttpCode(200)
+  search(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) { return this.members.list(merchantToken(req), uuid.parse(storeId), searchMembersInput.parse(body)); }
+}
+
+@ApiTags('T07 店主会员管理')
+@ApiCookieAuth('merchant_session')
+@Controller('api/merchant/owner/stores/:storeId')
+class OwnerMembersController {
+  constructor(@Inject(MemberIdentity) private readonly members: MemberIdentity, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
+  @Get('member-directory') list(@Req() req: Request, @Param('storeId') storeId: string) { return this.members.list(ownerToken(req, this.options), uuid.parse(storeId), {}, true); }
+  @Post('member-directory') @HttpCode(200)
+  create(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) {
+    assertOwnerRequest(req, this.options, true);
+    return this.members.create(ownerToken(req, this.options), uuid.parse(storeId), createMemberInput.parse(body), true);
+  }
+  @Post('member-directory/search') @HttpCode(200)
+  search(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) {
+    assertOwnerRequest(req, this.options, true);
+    return this.members.list(ownerToken(req, this.options), uuid.parse(storeId), searchMembersInput.parse(body), true);
+  }
+  @Get('member-claims') claims(@Req() req: Request, @Param('storeId') storeId: string) { return this.members.listClaims(ownerToken(req, this.options), uuid.parse(storeId)); }
+  @Post('member-claims/:id/decision') @HttpCode(200)
+  decide(@Req() req: Request, @Param('storeId') storeId: string, @Param('id') id: string, @Body() body: unknown) {
+    assertOwnerRequest(req, this.options, true);
+    return this.members.decideClaim(ownerToken(req, this.options), uuid.parse(storeId), uuid.parse(id), decideMemberClaimInput.parse(body));
+  }
+}
+
+@ApiTags('T07 顾客门店与会员认领')
+@Controller('api/customer')
+class CustomerMembersController {
+  constructor(@Inject(MemberIdentity) private readonly members: MemberIdentity) {}
+  @Get('context') context(@Req() req: Request) { return this.members.getContext(merchantToken(req)); }
+  @Post('stores/enter') @HttpCode(200)
+  enter(@Req() req: Request, @Body() body: unknown) { return this.members.enterStore(merchantToken(req), enterCustomerStoreInput.parse(body)); }
+  @Get('stores/:storeId/membership') membership(@Req() req: Request, @Param('storeId') storeId: string) { return this.members.getMembership(merchantToken(req), uuid.parse(storeId)); }
+  @Post('stores/:storeId/member-claims') @HttpCode(200)
+  claim(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) { return this.members.requestClaim(merchantToken(req), uuid.parse(storeId), requestMemberClaimInput.parse(body)); }
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
   const wechat = options.mode === 'development' ? new DevelopmentWechatLogin() : new RealWechatLogin(options.wechatAppId!, options.wechatSecret!);
@@ -315,7 +363,7 @@ export async function createApplication(options: ApplicationOptions) {
   const customerWechat = options.mode === 'development' ? new DevelopmentWechatLogin('customer')
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
-  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController], providers: [
+  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
@@ -324,6 +372,7 @@ export async function createApplication(options: ApplicationOptions) {
     { provide: CashSettlement, useValue: new CashSettlement({ db: options.db, onboarding }) },
     { provide: OrderAdjustments, useValue: new OrderAdjustments({ db: options.db, onboarding }) },
     { provide: CashRefunds, useValue: new CashRefunds({ db: options.db, onboarding, now: options.now }) },
+    { provide: MemberIdentity, useValue: new MemberIdentity({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
   ] })
   class ApplicationModule {}
   const app = await NestFactory.create(ApplicationModule, { logger: false, bodyParser: false });
@@ -348,7 +397,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T06 与 W01 店主管理接口').setVersion('0.7.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T07 与 W01 店主管理接口').setVersion('0.8.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

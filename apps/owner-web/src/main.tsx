@@ -7,6 +7,7 @@ import { request, RequestError } from './request';
 import DailyView from './daily-summary';
 import Approvals from './approvals';
 import CashRefundsView from './cash-refunds';
+import MembersView from './members';
 import { shanghaiDay } from './format';
 import './styles.css';
 
@@ -86,11 +87,12 @@ function Workbench() {
     <main className="content"><header><p className="eyebrow">青禾 · 店主工作台</p><h1>{selected?.name || '门店管理'}</h1><p className="muted">{selected?.address || '选择门店，查看日结和批准记录。'}</p></header>
       {error && <Alert type="error" showIcon title={error}/>}
       {!selected && <section className="panel"><Empty description={stores.length ? '从左侧选择需要查看的门店' : '暂无有效店主授权，请先通过商家小程序领取授权'} /></section>}
-      {selected && <><Tabs activeKey={section} onChange={value => { setSection(value); setRefundDay(undefined); }} items={[{ key: 'daily', label: '基础日结' }, { key: 'approvals', label: '批准记录' }, { key: 'refunds', label: '现金退款' }]}/>
+      {selected && <><Tabs activeKey={section} onChange={value => { setSection(value); setRefundDay(undefined); }} items={[{ key: 'daily', label: '基础日结' }, { key: 'approvals', label: '批准记录' }, { key: 'refunds', label: '现金退款' }, { key: 'members', label: '会员管理' }]}/>
         {section === 'daily' ? <><div className="report-toolbar"><h2>基础日结</h2><label htmlFor="business-day">营业日</label><Input id="business-day" type="date" value={day} onChange={event => setDay(event.target.value)} style={{ width: 170 }}/></div>
           {day ? <DailyView key={selected.id + day} storeId={selected.id} day={day} onAccessError={accessError} onRefunds={() => { setRefundDay(day); setSection('refunds'); }}/> : <Alert type="info" title="请选择营业日"/>}</>
           : section === 'approvals' ? <Approvals key={selected.id} storeId={selected.id} onAccessError={accessError}/>
-          : <CashRefundsView key={selected.id + (refundDay || '')} storeId={selected.id} initialDay={refundDay} onAccessError={accessError}/>}</>}
+          : section === 'refunds' ? <CashRefundsView key={selected.id + (refundDay || '')} storeId={selected.id} initialDay={refundDay} onAccessError={accessError}/>
+          : <MembersView key={selected.id} storeId={selected.id} onAccessError={accessError}/>}</>}
     </main></div>;
 }
 createRoot(document.getElementById('root')!).render(<ConfigProvider locale={zhCN} theme={{ token: { colorPrimary: '#28634e', borderRadius: 10, fontFamily: '"Microsoft YaHei", sans-serif' } }}><App><Workbench/></App></ConfigProvider>);
