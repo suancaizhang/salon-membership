@@ -1,0 +1,1 @@
+export default defineAppConfig({pages:['pages/index/index'], window:{navigationBarTitleText:'青禾 · 会员',navigationBarBackgroundColor:'#f4f5ef',navigationBarTextStyle:'black',backgroundColor:'#f4f5ef'}});

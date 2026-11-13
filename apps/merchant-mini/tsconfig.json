@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "@tarojs/taro"
+    ]
+  },
+  "include": [
+    "src",
+    "config"
+  ]
+}

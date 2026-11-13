@@ -1,0 +1,355 @@
+import 'reflect-metadata';
+import { Body, Catch, Controller, Get, HttpCode, Inject, Module, Param, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, HttpException } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { ApiBody, ApiTags, ApiCookieAuth, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { json, type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { z, ZodError } from 'zod';
+import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds } from '@salon/business';
+import { createStoreInput, createCaseInput, grantCaseInput, publishServiceInput, saveServiceStaffInput, createWalkInInput, settleCashInput, dailySummaryDay, approvePriceInput, completeWaiverInput, recordExternalInput, requestCashRefundInput, completeCashRefundInput } from '@salon/contracts';
+import type { Database } from '@salon/db';
+import { DevelopmentWechatLogin, RealWechatLogin } from './wechat';
+import { merchantDevelopmentInput as identityInput, type ApiMeta } from '@salon/contracts';
+
+export interface ApplicationOptions {
+  db: Database;
+  encryptionKey: string;
+  mode: 'development' | 'wechat';
+  adminOrigin: string;
+  ownerOrigin?: string;
+  wechatAppId?: string;
+  wechatSecret?: string;
+  customerAppId?: string;
+  customerSecret?: string;
+  secureCookie?: boolean;
+  now?: () => Date;
+  // In-process integration harnesses may run many independent users through one loopback IP.
+  // Runtime startup does not expose an override; the normal limit remains 20.
+  loginRateLimit?: number;
+}
+const OPTIONS = Symbol('options');
+const platformToken = (req: Request): string => typeof req.cookies?.platform_session === 'string' ? req.cookies.platform_session : '';
+const merchantToken = (req: Request): string => /^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization || '') ? req.headers.authorization!.slice(7) : '';
+function assertOwnerRequest(req: Request, options: ApplicationOptions, write = false) {
+  if (req.headers.authorization !== undefined) throw new BusinessError('AMBIGUOUS_CREDENTIALS', '请使用独立的店主管理会话', 400);
+  const origin = req.headers.origin;
+  if (!options.ownerOrigin || (write ? origin !== options.ownerOrigin : origin !== undefined && origin !== options.ownerOrigin)
+    || req.headers['sec-fetch-site'] === 'cross-site') throw new BusinessError('ORIGIN_DENIED', '请从店主管理工作台发起操作', 403);
+  if (write && !req.is('application/json')) throw new BusinessError('VALIDATION_ERROR', '请提交JSON请求', 400);
+}
+function ownerToken(req: Request, options: ApplicationOptions): string {
+  assertOwnerRequest(req, options);
+  return typeof req.cookies?.merchant_session === 'string' ? req.cookies.merchant_session : '';
+}
+const uuid = z.uuid();
+const loginInput = z.object({ email: z.email().max(200), password: z.string().min(1).max(200) }).strict();
+const codeInput = z.object({ code: z.string().min(1).max(256) }).strict();
+const invitationInput = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
+
+@Catch()
+class HttpErrors implements ExceptionFilter {
+  catch(error: unknown, host: ArgumentsHost) {
+    const res = host.switchToHttp().getResponse<Response>();
+    if (error instanceof BusinessError) return res.status(error.status).json({ code: error.code, message: error.message });
+    if (error instanceof ZodError) return res.status(400).json({ code: 'VALIDATION_ERROR', message: '请检查输入内容', fields: error.issues.map(i => ({ field: i.path.join('.'), message: i.message })) });
+    if (error instanceof HttpException) {
+      if (error.getStatus() === 400) return res.status(400).json({ code: 'INVALID_JSON', message: '请求格式不正确，请提交有效的JSON' });
+      return res.status(error.getStatus()).json({ code: 'HTTP_ERROR', message: error.message });
+    }
+    // Never log authentication payloads or SQL parameter values.
+    console.error('Unhandled API error:', error instanceof Error ? error.name : 'UnknownError');
+    return res.status(500).json({ code: 'INTERNAL_ERROR', message: '服务暂时不可用，请稍后重试' });
+  }
+}
+
+@ApiTags('T01 门店开通')
+@Controller('api')
+class OnboardingController {
+  constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
+
+  @Get('health') health() { return { status: 'ok', slice: 'T06' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T06', businessEnabled: false }; }
+
+  @Get('auth/platform/me') async me(@Req() req: Request) {
+    const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
+    return { userId: actor.userId, role: actor.platformRole };
+  }
+
+  @Post('auth/platform/login') @HttpCode(200)
+  @ApiBody({ schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string' }, password: { type: 'string', format: 'password' } } } })
+  async login(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
+    const input = loginInput.parse(body);
+    const session = await this.onboarding.loginAdmin(input.email, input.password);
+    res.cookie('platform_session', session.token, { httpOnly: true, sameSite: 'strict', secure: this.options.secureCookie || false, path: '/api', expires: new Date(session.expiresAt) });
+    return { expiresAt: session.expiresAt };
+  }
+
+  @Post('auth/platform/logout') @HttpCode(200)
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    await this.onboarding.logout(platformToken(req), 'platform');
+    res.clearCookie('platform_session', { path: '/api', httpOnly: true, sameSite: 'strict', secure: this.options.secureCookie || false });
+    return { ok: true };
+  }
+
+  @Get('platform/stores') platformStores(@Req() req: Request) { return this.onboarding.listStores(platformToken(req), 'platform'); }
+
+  @Post('platform/stores')
+  @ApiBody({ schema: { type: 'object', required: ['requestId', 'name', 'address', 'contactName', 'contactPhone'], properties: {
+    requestId: { type: 'string', format: 'uuid' }, name: { type: 'string' }, address: { type: 'string' }, contactName: { type: 'string' }, contactPhone: { type: 'string' },
+  }, additionalProperties: false } })
+  createStore(@Req() req: Request, @Body() body: unknown) { return this.onboarding.createStore(platformToken(req), createStoreInput.parse(body)); }
+
+  @Post('platform/stores/:id/owner-invitation')
+  ownerInvitation(@Req() req: Request, @Param('id') id: string) { return this.onboarding.createOwnerInvitation(platformToken(req), uuid.parse(id)); }
+
+  @Post('auth/merchant/development') @HttpCode(200)
+  async developmentLogin(@Body() body: unknown, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    if (this.options.mode !== 'development') throw new BusinessError('NOT_FOUND', '接口不存在', 404);
+    const cookieSession = req.headers['x-merchant-session'] === 'cookie';
+    if (cookieSession) assertOwnerRequest(req, this.options, true);
+    else if (req.headers.origin !== undefined && req.headers.origin !== this.options.adminOrigin && req.headers.origin !== this.options.ownerOrigin)
+      throw new BusinessError('ORIGIN_DENIED', '请从授权工作台发起登录', 403);
+    const session = await this.onboarding.loginMerchant(identityInput.parse(body).identity);
+    if (!cookieSession) return session;
+    res.cookie('merchant_session', session.token, { httpOnly: true, sameSite: 'strict', secure: this.options.secureCookie || false, path: '/api', expires: new Date(session.expiresAt) });
+    return { expiresAt: session.expiresAt };
+  }
+
+  @Post('auth/merchant/wechat') @HttpCode(200)
+  wechatLogin(@Body() body: unknown) {
+    if (this.options.mode !== 'wechat') throw new BusinessError('WECHAT_NOT_CONFIGURED', '尚未配置正式微信登录，请使用开发身份验收', 503);
+    return this.onboarding.loginMerchant(codeInput.parse(body).code);
+  }
+
+  @Post('auth/merchant/logout') @HttpCode(200)
+  async merchantLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    if (req.headers['x-merchant-session'] === 'cookie') {
+      assertOwnerRequest(req, this.options, true);
+      await this.onboarding.logout(ownerToken(req, this.options), 'merchant');
+      res.clearCookie('merchant_session', { path: '/api', httpOnly: true, sameSite: 'strict', secure: this.options.secureCookie || false });
+    } else await this.onboarding.logout(merchantToken(req), 'merchant');
+    return { ok: true };
+  }
+
+  @Post('auth/customer/development') @HttpCode(200)
+  customerDevelopment(@Body() body: unknown) {
+    if (this.options.mode !== 'development') throw new BusinessError('NOT_FOUND', '接口不存在', 404);
+    return this.onboarding.loginCustomer(identityInput.parse(body).identity);
+  }
+
+  @Post('auth/customer/wechat') @HttpCode(200)
+  customerWechat(@Body() body: unknown) {
+    if (this.options.mode !== 'wechat') throw new BusinessError('WECHAT_NOT_CONFIGURED', '尚未配置正式微信登录', 503);
+    return this.onboarding.loginCustomer(codeInput.parse(body).code);
+  }
+
+  @Post('auth/customer/logout') @HttpCode(200)
+  async customerLogout(@Req() req: Request) { await this.onboarding.logout(merchantToken(req), 'customer'); return { ok: true }; }
+
+  @Get('merchant/stores') merchantStores(@Req() req: Request) { return this.onboarding.listStores(merchantToken(req), 'merchant'); }
+
+  @Get('merchant/stores/:id') merchantStore(@Req() req: Request, @Param('id') id: string) { return this.onboarding.getStore(merchantToken(req), 'merchant', uuid.parse(id)); }
+
+  @Post('merchant/owner-invitation') @HttpCode(200)
+  accept(@Req() req: Request, @Body() body: unknown) { return this.onboarding.acceptOwnerInvitation(merchantToken(req), invitationInput.parse(body).code); }
+}
+
+@ApiTags('W01 店主管理只读')
+@ApiCookieAuth('merchant_session')
+@Controller('api/merchant/owner')
+class OwnerController {
+  constructor(@Inject(OwnerManagement) private readonly management: OwnerManagement, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
+  @Get('stores') stores(@Req() req: Request) { return this.management.listStores(ownerToken(req, this.options)); }
+  @Get('stores/:storeId/daily-summary/:day')
+  daily(@Req() req: Request, @Param('storeId') storeId: string, @Param('day') day: string) {
+    return this.management.getDailySummary(ownerToken(req, this.options), uuid.parse(storeId), dailySummaryDay.parse(day));
+  }
+  @Get('stores/:storeId/price-approvals')
+  approvals(@Req() req: Request, @Param('storeId') storeId: string) {
+    return this.management.listPriceApprovals(ownerToken(req, this.options), uuid.parse(storeId));
+  }
+}
+
+@ApiTags('T02 员工权限')
+@Controller('api/merchant')
+class StaffController {
+  constructor(@Inject(StoreAccess) private readonly access: StoreAccess) {}
+  @Post('stores/:id/select') @HttpCode(200)
+  select(@Req() req: Request, @Param('id') id: string) { return this.access.selectStore(merchantToken(req), uuid.parse(id)); }
+  @Get('stores/:id/staff')
+  staff(@Req() req: Request, @Param('id') id: string) { return this.access.listStaff(merchantToken(req), uuid.parse(id)); }
+  @Post('stores/:id/cashier-invitation')
+  invite(@Req() req: Request, @Param('id') id: string) { return this.access.inviteCashier(merchantToken(req), uuid.parse(id)); }
+  @Post('cashier-invitation') @HttpCode(200)
+  accept(@Req() req: Request, @Body() body: unknown) { return this.access.acceptCashier(merchantToken(req), invitationInput.parse(body).code); }
+  @Post('stores/:id/staff/:staffId/disable') @HttpCode(200)
+  async disable(@Req() req: Request, @Param('id') id: string, @Param('staffId') staffId: string) {
+    await this.access.disableStaff(merchantToken(req), uuid.parse(id), uuid.parse(staffId)); return { ok: true };
+  }
+  @Get('stores/:id/members')
+  members(@Req() req: Request, @Param('id') id: string) { return this.access.listMembers(merchantToken(req), uuid.parse(id)); }
+  @Get('stores/:id/audit')
+  audit(@Req() req: Request, @Param('id') id: string) { return this.access.listAudit(merchantToken(req), uuid.parse(id)); }
+  @Get('stores/:id/cases')
+  cases(@Req() req: Request, @Param('id') id: string) { return this.access.listCases(merchantToken(req), 'merchant', uuid.parse(id)); }
+  @Post('stores/:id/cases/:caseId/grant') @HttpCode(200)
+  async grant(@Req() req: Request, @Param('id') id: string, @Param('caseId') caseId: string, @Body() body: unknown) {
+    await this.access.grantCase(merchantToken(req), uuid.parse(id), uuid.parse(caseId), grantCaseInput.parse(body)); return { ok: true };
+  }
+  @Post('stores/:id/cases/:caseId/revoke') @HttpCode(200)
+  async revoke(@Req() req: Request, @Param('id') id: string, @Param('caseId') caseId: string) {
+    await this.access.revokeCase(merchantToken(req), uuid.parse(id), uuid.parse(caseId)); return { ok: true };
+  }
+}
+
+@ApiTags('T02 客服案件')
+@Controller('api/platform')
+class SupportController {
+  constructor(@Inject(StoreAccess) private readonly access: StoreAccess) {}
+  @Get('support-accounts') accounts(@Req() req: Request) { return this.access.listSupportAccounts(platformToken(req)); }
+  @Get('cases') cases(@Req() req: Request) { return this.access.listCases(platformToken(req), 'platform'); }
+  @Post('cases') create(@Req() req: Request, @Body() body: unknown) { return this.access.createCase(platformToken(req), createCaseInput.parse(body)); }
+  @Get('cases/:id/members') members(@Req() req: Request, @Param('id') id: string) { return this.access.readCaseMembers(platformToken(req), uuid.parse(id)); }
+  @Get('cases/:id/members/:memberId') member(@Req() req: Request, @Param('id') id: string, @Param('memberId') memberId: string) {
+    return this.access.readCaseMember(platformToken(req), uuid.parse(id), uuid.parse(memberId));
+  }
+}
+
+@ApiTags('T03 服务与散客单')
+@Controller('api/merchant/stores/:storeId')
+class ServiceOrdersController {
+  constructor(@Inject(ServiceOrders) private readonly orders: ServiceOrders) {}
+  @Get('services') services(@Req() req: Request,@Param('storeId') storeId:string) { return this.orders.listServices(merchantToken(req),uuid.parse(storeId)); }
+  @Post('services') publish(@Req() req:Request,@Param('storeId') storeId:string,@Body() body:unknown) {
+    return this.orders.publishService(merchantToken(req),uuid.parse(storeId),publishServiceInput.parse(body));
+  }
+  @Get('service-staff') staff(@Req() req:Request,@Param('storeId') storeId:string) { return this.orders.listServiceStaff(merchantToken(req),uuid.parse(storeId)); }
+  @Post('service-staff') saveStaff(@Req() req:Request,@Param('storeId') storeId:string,@Body() body:unknown) {
+    return this.orders.saveServiceStaff(merchantToken(req),uuid.parse(storeId),saveServiceStaffInput.parse(body));
+  }
+  @Post('orders') create(@Req() req:Request,@Param('storeId') storeId:string,@Body() body:unknown) {
+    return this.orders.createWalkIn(merchantToken(req),uuid.parse(storeId),createWalkInInput.parse(body));
+  }
+  @Get('orders') list(@Req() req:Request,@Param('storeId') storeId:string) { return this.orders.listOrders(merchantToken(req),uuid.parse(storeId)); }
+  @Get('orders/:id') detail(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string) { return this.orders.getOrder(merchantToken(req),uuid.parse(storeId),uuid.parse(id)); }
+}
+
+@ApiTags('T04 现金与基础日结')
+@Controller('api/merchant/stores/:storeId')
+class CashController {
+  constructor(@Inject(CashSettlement) private readonly cash:CashSettlement) {}
+  @Post('orders/:id/cash-settlement') @HttpCode(200)
+  settle(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string,@Body() body:unknown) {
+    return this.cash.settleCash(merchantToken(req),uuid.parse(storeId),uuid.parse(id),settleCashInput.parse(body));
+  }
+  @Post('orders/:id/external-receipt') @HttpCode(200)
+  external(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string,@Body() body:unknown) {
+    return this.cash.recordExternal(merchantToken(req),uuid.parse(storeId),uuid.parse(id),recordExternalInput.parse(body));
+  }
+  @Get('cash-receipts/:id') receipt(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string) {
+    return this.cash.getReceipt(merchantToken(req),uuid.parse(storeId),uuid.parse(id));
+  }
+  @Get('daily-summary/:day') daily(@Req() req:Request,@Param('storeId') storeId:string,@Param('day') day:string) {
+    return this.cash.getDailySummary(merchantToken(req),uuid.parse(storeId),dailySummaryDay.parse(day));
+  }
+}
+
+@ApiTags('T05 改价与免单批准')
+@Controller('api/merchant/stores/:storeId/orders/:id')
+class OrderAdjustmentsController {
+  constructor(@Inject(OrderAdjustments) private readonly adjustments:OrderAdjustments) {}
+  @Post('price-approval') @HttpCode(200)
+  approve(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string,@Body() body:unknown) {
+    return this.adjustments.approvePrice(merchantToken(req),uuid.parse(storeId),uuid.parse(id),approvePriceInput.parse(body));
+  }
+  @Post('waiver-completion') @HttpCode(200)
+  waiver(@Req() req:Request,@Param('storeId') storeId:string,@Param('id') id:string,@Body() body:unknown) {
+    return this.adjustments.completeWaiver(merchantToken(req),uuid.parse(storeId),uuid.parse(id),completeWaiverInput.parse(body));
+  }
+}
+
+@ApiTags('T06 现金退款申请')
+@Controller('api/merchant/stores/:storeId/orders/:id/cash-refund')
+class CashRefundRequestController {
+  constructor(@Inject(CashRefunds) private readonly refunds: CashRefunds) {}
+  @Get() async read(@Req() req: Request, @Param('storeId') storeId: string, @Param('id') id: string, @Res() res: Response) {
+    return res.json(await this.refunds.getForOrder(merchantToken(req), uuid.parse(storeId), uuid.parse(id)));
+  }
+  @Post() @HttpCode(200)
+  request(@Req() req: Request, @Param('storeId') storeId: string, @Param('id') id: string, @Body() body: unknown) {
+    return this.refunds.request(merchantToken(req), uuid.parse(storeId), uuid.parse(id), requestCashRefundInput.parse(body));
+  }
+}
+
+@ApiTags('T06 店主现金退款管理')
+@ApiCookieAuth('merchant_session')
+@Controller('api/merchant/owner/stores/:storeId/cash-refunds')
+class OwnerCashRefundController {
+  constructor(@Inject(CashRefunds) private readonly refunds: CashRefunds, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
+  @Get() list(@Req() req: Request, @Param('storeId') storeId: string) {
+    return this.refunds.listForOwner(ownerToken(req, this.options), uuid.parse(storeId));
+  }
+  @Get('day/:day') day(@Req() req: Request, @Param('storeId') storeId: string, @Param('day') day: string) {
+    return this.refunds.listForOwner(ownerToken(req, this.options), uuid.parse(storeId), dailySummaryDay.parse(day));
+  }
+  @Get('order/:orderId') order(@Req() req: Request, @Param('storeId') storeId: string, @Param('orderId') orderId: string) {
+    return this.refunds.listForOwner(ownerToken(req, this.options), uuid.parse(storeId), undefined, uuid.parse(orderId));
+  }
+  @Post('order/:orderId/request') @HttpCode(200)
+  request(@Req() req: Request, @Param('storeId') storeId: string, @Param('orderId') orderId: string, @Body() body: unknown) {
+    assertOwnerRequest(req, this.options, true);
+    return this.refunds.request(ownerToken(req, this.options), uuid.parse(storeId), uuid.parse(orderId), requestCashRefundInput.parse(body), true);
+  }
+  @Post(':id/complete') @HttpCode(200)
+  complete(@Req() req: Request, @Param('storeId') storeId: string, @Param('id') id: string, @Body() body: unknown) {
+    assertOwnerRequest(req, this.options, true);
+    return this.refunds.complete(ownerToken(req, this.options), uuid.parse(storeId), uuid.parse(id), completeCashRefundInput.parse(body));
+  }
+}
+
+export async function createApplication(options: ApplicationOptions) {
+  if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
+  const wechat = options.mode === 'development' ? new DevelopmentWechatLogin() : new RealWechatLogin(options.wechatAppId!, options.wechatSecret!);
+  if (options.customerAppId && options.customerAppId === options.wechatAppId) throw new Error('顾客与商家必须使用独立微信AppID');
+  const customerWechat = options.mode === 'development' ? new DevelopmentWechatLogin('customer')
+    : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
+  const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
+  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController], providers: [
+    { provide: OPTIONS, useValue: options },
+    { provide: Onboarding, useValue: onboarding },
+    { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
+    { provide: StoreAccess, useValue: new StoreAccess({ db: options.db, onboarding }) },
+    { provide: ServiceOrders, useValue: new ServiceOrders({ db: options.db, onboarding }) },
+    { provide: CashSettlement, useValue: new CashSettlement({ db: options.db, onboarding }) },
+    { provide: OrderAdjustments, useValue: new OrderAdjustments({ db: options.db, onboarding }) },
+    { provide: CashRefunds, useValue: new CashRefunds({ db: options.db, onboarding, now: options.now }) },
+  ] })
+  class ApplicationModule {}
+  const app = await NestFactory.create(ApplicationModule, { logger: false, bodyParser: false });
+  app.use(helmet({ contentSecurityPolicy: false }));
+  app.use(json({ limit: '16kb' }));
+  app.use(cookieParser());
+  app.enableCors({ origin: options.adminOrigin, credentials: true });
+  const attempts = new Map<string, { count: number; resetsAt: number }>();
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const platformWrite = req.method === 'POST' && (req.path.startsWith('/api/platform') || req.path.startsWith('/api/auth/platform'));
+    if (platformWrite && req.headers.origin !== options.adminOrigin) return res.status(403).json({ code: 'ORIGIN_DENIED', message: '请从平台工作台发起操作' });
+    if (req.method === 'POST' && (req.path.includes('/auth/') || req.path.endsWith('/owner-invitation') || req.path.endsWith('/cashier-invitation'))) {
+      const now = Date.now();
+      for (const [key, value] of attempts) if (value.resetsAt <= now) attempts.delete(key);
+      const key = `${req.ip}:${req.path}`;
+      const window = attempts.get(key) || { count: 0, resetsAt: now + 60000 };
+      window.count++;
+      attempts.set(key, window);
+      if (window.count > (options.loginRateLimit ?? 20)) return res.status(429).json({ code: 'RATE_LIMITED', message: '操作过于频繁，请一分钟后重试' });
+    }
+    next();
+  });
+  app.useGlobalFilters(new HttpErrors());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T06 与 W01 店主管理接口').setVersion('0.7.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  SwaggerModule.setup('api/docs', app, document);
+  return app;
+}
+

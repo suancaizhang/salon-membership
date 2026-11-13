@@ -1,0 +1,35 @@
+import React, { useEffect, useState } from 'react';
+import { Alert, Button, Spin } from 'antd';
+import type { DailySummary } from '@salon/contracts';
+import { request } from './request';
+import { displayTime, money } from './format';
+
+export default function DailyView({ storeId, day, onAccessError, onRefunds }: { storeId: string; day: string; onAccessError: (error: unknown) => void; onRefunds: () => void }) {
+  const [data, setData] = useState<DailySummary>();
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(undefined); setError('');
+    request<DailySummary>(`/merchant/owner/stores/${storeId}/daily-summary/${day}`, undefined, controller.signal)
+      .then(value => { if (!controller.signal.aborted) setData(value); })
+      .catch(err => { if (!controller.signal.aborted) { onAccessError(err); setError((err as Error).message); } });
+    return () => controller.abort();
+  }, [storeId, day, attempt, onAccessError]);
+  if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
+  if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
+  const cards = [
+    { key: 'cash', title: '现金实收', amount: data.cash.amountFen, note: `${data.cash.receiptCount} 笔 · 按记账日` },
+    { key: 'service', title: '服务消费', amount: data.service.amountFen, note: `${data.service.orderCount} 单 / ${data.service.quantity} 份 · 按服务发生日` },
+    { key: 'external', title: '外部款实收', amount: data.external.amountFen, note: `${data.external.receiptCount} 笔 · 按实际收款日` },
+    { key: 'external-booked', title: '外部款记账', amount: data.externalBooked.amountFen, note: `${data.externalBooked.receiptCount} 笔 · 按记账日` },
+    { key: 'waived', title: '免单原价', amount: data.waived.originalAmountFen, note: `${data.waived.orderCount} 单 · 实收为零` },
+    { key: 'refund', title: '现金退款', amount: data.refunds.amountFen, note: `${data.refunds.count} 笔 · 按实际退款日` },
+    { key: 'refund-booked', title: '退款记账', amount: data.refundBooked.amountFen, note: `${data.refundBooked.count} 笔 · 按系统记账日` },
+    { key: 'correction', title: '错误登记撤销', amount: data.corrections.amountFen, note: `${data.corrections.count} 笔 · 按记账日，无现金支出` },
+    { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '原现金实收 − 退款记账 − 错误登记撤销' },
+  ];
+  return <section aria-label="日结汇总"><div className="summary-grid">{cards.map(card => <article className="metric" key={card.key}><h3>{card.title}</h3><div className="metric-value"><small>¥</small><span data-testid={`${card.key}-amount`}>{money(card.amount)}</span></div><p>{card.note}</p></article>)}</div>
+    <div className="panel summary-note"><Alert type="info" showIcon title="人工确认 · 尚未核对" description="不同口径分别展示，请勿相加作为现金收入。退款保留原收款与服务消费；实际退款日和补登记日可不同，净额只按记账日。"/><p className="muted">营业日：{data.businessDay}（北京时间） · 更新于 {displayTime(data.generatedAt)}</p><Button onClick={onRefunds}>查看当日退款与撤销</Button></div>
+  </section>;
+}

@@ -1,0 +1,27 @@
+import { sql } from 'drizzle-orm';
+import type { Transaction } from '@salon/db';
+import type { DailySummary } from '@salon/contracts';
+
+export async function readDailySummary(tx: Transaction, storeId: string, day: string, now: Date): Promise<DailySummary> {
+      const cash=await tx.execute<{amount:string;count:number}>(sql`SELECT COALESCE(sum(amount_fen),0)::text AS amount,count(*)::int AS count FROM cash_entries WHERE store_id=${storeId} AND method='cash' AND booked_day=${day}::date`);
+      // Shanghai business day is a left-closed, right-open interval. Drafts are excluded.
+      const dayFilter=sql`o.store_id=${storeId} AND o.status='completed'
+        AND o.service_occurred_at>=(${day}::date::timestamp AT TIME ZONE 'Asia/Shanghai')
+        AND o.service_occurred_at<((${day}::date+1)::timestamp AT TIME ZONE 'Asia/Shanghai')`;
+      const services=await tx.execute<{amount:string;count:number}>(sql`SELECT COALESCE(sum(o.total_fen),0)::text AS amount,count(*)::int AS count FROM orders o WHERE ${dayFilter}`);
+      const quantities=await tx.execute<{quantity:number}>(sql`SELECT COALESCE(sum(i.quantity),0)::int AS quantity FROM orders o JOIN order_items i ON i.store_id=o.store_id AND i.order_id=o.id WHERE ${dayFilter}`);
+      const waived=await tx.execute<{count:number;amount:string}>(sql`SELECT count(*)::int AS count,COALESCE(sum(o.original_total_fen),0)::text AS amount FROM orders o WHERE ${dayFilter} AND o.waiver_receipt_id IS NOT NULL`);
+      const external=await tx.execute<{amount:string;count:number}>(sql`SELECT COALESCE(sum(amount_fen),0)::text AS amount,count(*)::int AS count FROM cash_entries WHERE store_id=${storeId} AND method='external' AND received_day=${day}::date`);
+      const externalBooked=await tx.execute<{amount:string;count:number}>(sql`SELECT COALESCE(sum(amount_fen),0)::text AS amount,count(*)::int AS count FROM cash_entries WHERE store_id=${storeId} AND method='external' AND booked_day=${day}::date`);
+      const refundRows=await tx.execute<{actual:string;actual_count:number;booked:string;booked_count:number;correction:string;correction_count:number}>(sql`
+        SELECT COALESCE(sum(amount_fen) FILTER(WHERE kind='refund' AND occurred_day=${day}::date),0)::text AS actual,
+          count(*) FILTER(WHERE kind='refund' AND occurred_day=${day}::date)::int AS actual_count,
+          COALESCE(sum(amount_fen) FILTER(WHERE kind='refund' AND booked_day=${day}::date),0)::text AS booked,
+          count(*) FILTER(WHERE kind='refund' AND booked_day=${day}::date)::int AS booked_count,
+          COALESCE(sum(amount_fen) FILTER(WHERE kind='correction' AND booked_day=${day}::date),0)::text AS correction,
+          count(*) FILTER(WHERE kind='correction' AND booked_day=${day}::date)::int AS correction_count
+        FROM cash_refunds WHERE store_id=${storeId} AND (occurred_day=${day}::date OR booked_day=${day}::date)`);
+      const r=refundRows.rows[0];
+      return {storeId,businessDay:day,timeZone:'Asia/Shanghai',generatedAt:now.toISOString(),cash:{amountFen:cash.rows[0].amount,receiptCount:cash.rows[0].count,source:'manual_confirmation',reconciliationStatus:'unreconciled'},service:{amountFen:services.rows[0].amount,orderCount:services.rows[0].count,quantity:quantities.rows[0].quantity},waived:{orderCount:waived.rows[0].count,originalAmountFen:waived.rows[0].amount},external:{amountFen:external.rows[0].amount,receiptCount:external.rows[0].count},externalBooked:{amountFen:externalBooked.rows[0].amount,receiptCount:externalBooked.rows[0].count},
+        refunds:{amountFen:r.actual,count:r.actual_count},refundBooked:{amountFen:r.booked,count:r.booked_count},corrections:{amountFen:r.correction,count:r.correction_count},cashNetFen:(BigInt(cash.rows[0].amount)-BigInt(r.booked)-BigInt(r.correction)).toString()};
+}

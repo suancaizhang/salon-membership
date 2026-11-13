@@ -1,0 +1,30 @@
+{
+  "name": "@salon/customer-mini",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node ../../scripts/configure-mini.mjs customer && taro build --type weapp",
+    "dev": "node ../../scripts/configure-mini.mjs customer && taro build --type weapp --watch"
+  },
+  "dependencies": {
+    "@tarojs/components": "4.3.2",
+    "@tarojs/helper": "4.3.2",
+    "@tarojs/plugin-framework-react": "4.3.2",
+    "@tarojs/plugin-platform-weapp": "4.3.2",
+    "@tarojs/react": "4.3.2",
+    "@tarojs/runtime": "4.3.2",
+    "@tarojs/shared": "4.3.2",
+    "@tarojs/taro": "4.3.2",
+    "@salon/contracts": "workspace:*",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@tarojs/cli": "4.3.2",
+    "@tarojs/webpack5-runner": "4.3.2",
+    "babel-preset-taro": "4.3.2",
+    "@babel/core": "7.28.5",
+    "webpack": "5.102.1",
+    "sass": "1.94.2"
+  }
+}

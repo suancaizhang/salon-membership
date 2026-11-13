@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.local/
+.tools/
+**/dist/
+**/.swc/
+coverage/
+test-results/
+playwright-report/
+*.log
+**/project.private.config.json
+

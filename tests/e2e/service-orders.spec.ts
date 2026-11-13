@@ -1,0 +1,61 @@
+import { test, expect } from '@playwright/test';
+
+test('店主配置服务和无账号师傅，收银开散客单，改价和离职后旧单保持原快照',async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width:400,height:1000});
+  await page.goto('/merchant-preview');
+  await page.getByPlaceholder('开发身份标识').fill('access-e2e-owner');
+  await page.getByRole('button',{name:'使用开发身份登录',exact:true}).click();
+  await page.locator('.store-card').filter({hasText:'切换验收店'}).getByRole('button',{name:'进入门店',exact:true}).click();
+  await page.getByRole('button',{name:'服务与人员设置',exact:true}).click();
+  await page.getByPlaceholder('服务名称，如洗剪吹').fill('洗剪吹');
+  await page.getByPlaceholder('默认售价（元）').fill('58.00');
+  await page.getByRole('button',{name:'发布服务',exact:true}).click();
+  await expect(page.locator('.service-config-row').filter({hasText:'洗剪吹'})).toContainText('58.00');
+  await page.getByPlaceholder('主要服务人员姓名').fill('小林师傅');
+  await page.getByRole('button',{name:'保存服务人员',exact:true}).click();
+  await expect(page.locator('.service-staff-row').filter({hasText:'小林师傅'})).toBeVisible();
+  await page.getByRole('button',{name:'邀请收银',exact:true}).click();
+  const invitation=(await page.locator('.secret-code').textContent())!;
+  const cashierPage=await page.context().newPage();
+  await cashierPage.setViewportSize({width:400,height:1000});
+  await cashierPage.goto('/merchant-preview');
+  await cashierPage.getByPlaceholder('开发身份标识').fill('t03-browser-cashier');
+  await cashierPage.getByRole('button',{name:'使用开发身份登录',exact:true}).click();
+  await cashierPage.getByPlaceholder('粘贴完整的店主或收银授权码').fill(invitation);
+  await cashierPage.getByRole('button',{name:'确认领取',exact:true}).click();
+  await cashierPage.getByRole('button',{name:'进入门店',exact:true}).click();
+  await expect(cashierPage.getByRole('button',{name:'服务与人员设置',exact:true})).toHaveCount(0);
+  await cashierPage.getByRole('button',{name:'选择服务 洗剪吹',exact:true}).click();
+  await cashierPage.getByRole('button',{name:'主要服务人员 小林师傅',exact:true}).click();
+  // Lose only the HTTP response after the real server has committed the order.
+  let loseFirstResponse=true;
+  await cashierPage.route('**/orders',async route=>{
+    if(route.request().method()==='POST' && loseFirstResponse) {
+      loseFirstResponse=false;const response=await route.fetch();expect(response.ok()).toBeTruthy();await route.abort('failed');
+    } else await route.continue();
+  });
+  await cashierPage.getByRole('button',{name:'保存散客单',exact:true}).click();
+  await expect(cashierPage.getByText('保存结果尚未确认，请重试原订单。',{exact:true})).toBeVisible();
+  await cashierPage.getByRole('button',{name:'重试保存原订单',exact:true}).click();
+  await expect(cashierPage.locator('.order-row')).toHaveCount(1);
+  await expect(cashierPage.locator('.order-detail')).toContainText('58.00');
+  await expect(cashierPage.locator('.order-detail')).toContainText('小林师傅');
+  await expect(cashierPage.locator('.order-detail')).toContainText('未结算');
+  await page.locator('.service-config-row').filter({hasText:'洗剪吹'}).getByRole('button',{name:'编辑服务',exact:true}).click();
+  await page.getByPlaceholder('服务名称，如洗剪吹').fill('新洗剪吹');
+  await page.getByPlaceholder('默认售价（元）').fill('68.00');
+  await page.getByRole('button',{name:'发布新版本',exact:true}).click();
+  await page.locator('.service-staff-row').filter({hasText:'小林师傅'}).getByRole('button',{name:'停用服务人员',exact:true}).click();
+  await expect(page.locator('.service-staff-row').filter({hasText:'小林师傅'})).toContainText('已停用');
+  await cashierPage.getByRole('button',{name:'刷新服务与订单',exact:true}).click();
+  await cashierPage.getByRole('button',{name:/查看订单/}).first().click();
+  await expect(cashierPage.locator('.order-detail')).toContainText('洗剪吹');
+  await expect(cashierPage.locator('.order-detail')).toContainText('58.00');
+  await expect(cashierPage.locator('.order-detail')).toContainText('小林师傅');
+  await expect(cashierPage.locator('.order-detail')).not.toContainText('68.00');
+  await expect(cashierPage.getByRole('button',{name:'主要服务人员 小林师傅',exact:true})).toHaveCount(0);
+  await cashierPage.screenshot({path:'test-results/t03-walk-in-order.png',fullPage:true});
+  await page.screenshot({path:'test-results/t03-configuration.png',fullPage:true});
+  await cashierPage.close();
+});

@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+nodeLinker: hoisted
+saveExact: true
+strictPeerDependencies: false
+allowBuilds:
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
+  '@nestjs/core': false
+  '@parcel/watcher': true
+  '@scarf/scarf': false
+  '@swc/core': true
+  '@tarojs/binding': true
+  '@tarojs/cli': false
+  core-js: false
+  core-js-pure: false
+  esbuild: true
