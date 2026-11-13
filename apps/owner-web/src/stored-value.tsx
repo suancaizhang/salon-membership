@@ -4,7 +4,7 @@ import type {StoredValueHistory,StoredValuePlan} from '@salon/contracts';
 import {formatStoredValue} from '@salon/contracts/voucher';
 import {request} from './request';
 import {useDetailFocus} from './ui';
-const names={pending:'待本人确认',stale:'确认已失效',expired:'确认已过期',completed:'已扣储值'};
+const names={pending:'待本人确认',stale:'确认已失效',expired:'确认已过期',completed:'已扣储值',reversed:'已恢复原次数'};
 function Detail({plan}:{plan:StoredValuePlan}){const ref=useDetailFocus();return <section ref={ref} tabIndex={-1} className="panel detail-panel" aria-label="储值消费明细"><h2>{plan.snapshot.member.name} · {names[plan.status]}</h2><pre className="purchase-voucher">{formatStoredValue(plan)}</pre></section>;}
 export default function StoredValueView({storeId,onAccessError}:{storeId:string;onAccessError:(e:unknown)=>void}){
  const [data,setData]=useState<StoredValueHistory>(),[current,setCurrent]=useState<StoredValuePlan>(),[query,setQuery]=useState(''),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);const version=useRef(0),base=`/merchant/owner/stores/${storeId}/stored-value-plans`;

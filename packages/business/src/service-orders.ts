@@ -101,7 +101,7 @@ export class ServiceOrders {
       for(const [index,item] of items.entries()) await tx.execute(sql`INSERT INTO order_items(id,store_id,order_id,line_number,service_id,service_version,service_name,unit_price_fen,quantity,line_total_fen)
         VALUES(${randomUUID()},${storeId},${id},${index+1},${item.serviceId},${item.serviceVersion},${item.name},${item.unitPriceFen},${item.quantity},${item.lineTotalFen})`);
       await this.audit(tx,actor,storeId,'order.walk_in_created',id);
-      return {id,storeId,customerType:'walk_in',memberId:null,storedValuePlanId:null,storedValueReceiptId:null,status:'draft',totalFen,originalTotalFen:totalFen,pricingVersion:1,approvals:[],serviceStaff:{id:input.serviceStaffId,name:staff.rows[0].name},items,createdBy:actor.userId,openedAt,cashReceiptId:null,waiverReceiptId:null,serviceOccurredAt:null,completedAt:null};
+      return {id,storeId,customerType:'walk_in',memberId:null,storedValuePlanId:null,storedValueReceiptId:null,benefitKind:null,settledValueFen:null,cardUses:null,status:'draft',totalFen,originalTotalFen:totalFen,pricingVersion:1,approvals:[],serviceStaff:{id:input.serviceStaffId,name:staff.rows[0].name},items,createdBy:actor.userId,openedAt,cashReceiptId:null,waiverReceiptId:null,serviceOccurredAt:null,completedAt:null};
     });
   }
 
@@ -123,7 +123,8 @@ export class ServiceOrders {
   }
 
   private async orderSummary(tx:Transaction,row:OrderRow):Promise<ServiceOrder> {
-    return {id:row.id,storeId:row.store_id,customerType:row.customer_type,memberId:row.member_id,storedValueReceiptId:row.stored_value_receipt_id,storedValuePlanId:row.stored_value_plan_id,status:row.status,totalFen:row.total_fen,originalTotalFen:row.original_total_fen,pricingVersion:row.pricing_version,approvals:await readApprovals(tx,row.store_id,row.id),serviceStaff:{id:row.service_staff_id,name:row.service_staff_name},createdBy:row.created_by,openedAt:new Date(row.opened_at).toISOString(),cashReceiptId:row.cash_receipt_id,waiverReceiptId:row.waiver_receipt_id,serviceOccurredAt:row.service_occurred_at?new Date(row.service_occurred_at).toISOString():null,completedAt:row.completed_at?new Date(row.completed_at).toISOString():null,
+    const benefit=(await tx.execute<{benefit_kind:'stored_value'|'punch_card';amount:string;uses:number|null}>(sql`SELECT r.benefit_kind,(r.principal_fen+r.bonus_fen)::text AS amount,(p.snapshot->'card'->>'uses')::int AS uses FROM stored_value_receipts r JOIN stored_value_plans p ON p.store_id=r.store_id AND p.id=r.id WHERE r.store_id=${row.store_id} AND r.id=${row.stored_value_receipt_id}`)).rows[0];
+    return {benefitKind:benefit?.benefit_kind||null,settledValueFen:benefit?.amount??null,cardUses:benefit?.uses??null,id:row.id,storeId:row.store_id,customerType:row.customer_type,memberId:row.member_id,storedValueReceiptId:row.stored_value_receipt_id,storedValuePlanId:row.stored_value_plan_id,status:row.status,totalFen:row.total_fen,originalTotalFen:row.original_total_fen,pricingVersion:row.pricing_version,approvals:await readApprovals(tx,row.store_id,row.id),serviceStaff:{id:row.service_staff_id,name:row.service_staff_name},createdBy:row.created_by,openedAt:new Date(row.opened_at).toISOString(),cashReceiptId:row.cash_receipt_id,waiverReceiptId:row.waiver_receipt_id,serviceOccurredAt:row.service_occurred_at?new Date(row.service_occurred_at).toISOString():null,completedAt:row.completed_at?new Date(row.completed_at).toISOString():null,
       items:await readPricedItems(tx,row.store_id,row.id,row.pricing_version)};
   }
 

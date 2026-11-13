@@ -190,4 +190,5 @@ export { MemberRecovery } from './member-recovery';
 export { PurchaseAgreements } from './purchase-agreements';
 export { CashTopups } from './cash-topups';
 export { StoredValueConsumption } from './stored-value';
+export { PunchCards } from './punch-cards';
 
