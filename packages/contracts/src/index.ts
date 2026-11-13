@@ -3,6 +3,7 @@ export * from './purchases';
 export * from './topups';
 export * from './stored-value';
 export * from './punch-cards';
+export * from './benefit-refunds';
 export {formatPurchaseVoucher} from './voucher.js';
 
 export const createStoreInput = z.object({
@@ -134,7 +135,7 @@ export interface CashRefundRequest {
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
   punchCards:{cashAmountFen:string;issuedPrincipalFen:string;issuedUses:number;redeemedValueFen:string;redeemedUses:number;restoredValueFen:string;restoredUses:number};
-  storedValue:{amountFen:string;principalFen:string;bonusFen:string;count:number};
+  storedValue:{amountFen:string;principalFen:string;bonusFen:string;count:number;restoredValueFen:string;restoredPrincipalFen:string;restoredBonusFen:string};
   topups: {amountFen:string;count:number;bookedAmountFen:string;principalIssuedFen:string;bonusIssuedFen:string};
   storeId:string;businessDay:string;timeZone:'Asia/Shanghai';generatedAt:string;
   cash:{amountFen:string;receiptCount:number;source:'manual_confirmation';reconciliationStatus:'unreconciled'};

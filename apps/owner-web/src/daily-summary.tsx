@@ -19,9 +19,11 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
+    {key:'stored-restored-principal',title:'储值本金恢复',amount:data.storedValue.restoredPrincipalFen,note:'按恢复完成登记日，非现金退款'},
+    {key:'stored-restored-bonus',title:'储值赠额恢复',amount:data.storedValue.restoredBonusFen,note:'按原分摊恢复，不兑换现金'},
     {key:'punch-issued',title:'次卡次数发放',amount:data.punchCards.issuedPrincipalFen,note:`${data.punchCards.issuedUses}次 · 原实付价值（预付本金的组成）`},
     {key:'punch-redeemed',title:'次卡服务核销',amount:data.punchCards.redeemedValueFen,note:`${data.punchCards.redeemedUses}次 · 原购买实付分摊，无新增现金`},
-    {key:'punch-restored',title:'次卡核销撤销',amount:data.punchCards.restoredValueFen,note:`恢复${data.punchCards.restoredUses}次 · 当日撤销调整，无现金退款`},
+    {key:'punch-restored',title:'次卡原次数恢复',amount:data.punchCards.restoredValueFen,note:`恢复${data.punchCards.restoredUses}次 · 当日撤销调整，无现金退款`},
     {key:'stored-principal',title:'储值本金扣减',amount:data.storedValue.principalFen,note:'按扣款登记日；不重复计现金收入'},
     {key:'stored-bonus',title:'储值赠额扣减',amount:data.storedValue.bonusFen,note:'按扣款登记日；与本金分别记账'},
     {key:'topup-actual',title:'预付现金实收',amount:data.topups.amountFen,note:`${data.topups.count} 笔 · 按实际收现金日`},
@@ -40,8 +42,8 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   ];
   const groups = [
     { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'topup-booked', 'refund-booked', 'correction'] },
-    {title:'充值与权益发放',description:'本金含储值和次卡，赠额分开记账；预付不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued','stored-principal','stored-bonus']},
-    {title:'次卡发放与核销',description:'按登记日展示次数及原购买实付价值；购卡现金已计入预付现金，不重复相加。原服务单保留，撤销在发生日单列。',keys:['punch-issued','punch-redeemed','punch-restored']},
+    {title:'充值与权益发放',description:'本金含储值和次卡，赠额分开记账；预付不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued','stored-principal','stored-bonus','stored-restored-principal','stored-restored-bonus']},
+    {title:'次卡发放、核销与恢复',description:'按登记日展示次数及原购买实付价值；购卡现金已计入预付现金，不重复相加。原服务单保留，撤销在发生日单列。',keys:['punch-issued','punch-redeemed','punch-restored']},
     { title: '实际收退款与外部补录', description: '实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。', keys: ['external', 'refund', 'external-booked'] },
     { title: '服务消费', description: '按服务发生日统计，包含已完成免单，不等同于当日收款。', keys: ['service', 'waived'] },
   ];

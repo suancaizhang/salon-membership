@@ -5,3 +5,5 @@ export function formatStoredValue(p:StoredValuePlan):string;
 export function formatPunchCard(p:StoredValuePlan):string;
 export function formatTopupReceipt(r:PrepayReservation):string;
 export function formatPurchaseVoucher(purchase:PurchaseVoucher):string;
+
+export function formatBenefitRefund(value: import('./benefit-refunds').BenefitRefund): string;
