@@ -49,7 +49,7 @@ export type RequestMemberClaimInput = z.infer<typeof requestMemberClaimInput>;
 export interface MemberClaimDecision { id: string; outcome: 'approved' | 'rejected'; reason: string; decidedAt: string }
 export interface CustomerMemberClaim { id: string; storeId: string; phoneMasked: string | null; requestedMemberNo: string | null; submittedAt: string; verificationCode: string | null; decision: MemberClaimDecision | null }
 export interface CustomerMember { id: string; storeId: string; memberNo: string; displayName: string; phoneMasked: string | null }
-export interface CustomerMembership { store: CustomerStorefront; member: CustomerMember | null; claims: CustomerMemberClaim[]; hasMore: boolean }
+export interface CustomerMembership { store: CustomerStorefront; member: CustomerMember | null; claims: CustomerMemberClaim[]; hasMore: boolean; identityProtection: { message: string } | null; revokedBindings: { id: string; revokedAt: string; reason: string }[] }
 export const decideMemberClaimInput = z.discriminatedUnion('outcome', [
   z.object({ requestId: z.uuid(), outcome: z.literal('approved'), memberId: z.uuid(), verificationCode: z.string().trim().regex(/^[A-F0-9]{8}$/), identityVerified: z.literal(true), reason: z.string().trim().min(4).max(300) }).strict(),
   z.object({ requestId: z.uuid(), outcome: z.literal('rejected'), reason: z.string().trim().min(4).max(300) }).strict(),
@@ -57,6 +57,25 @@ export const decideMemberClaimInput = z.discriminatedUnion('outcome', [
 export type DecideMemberClaimInput = z.infer<typeof decideMemberClaimInput>;
 export interface OwnerMemberClaim { id: string; storeId: string; customerId: string; phoneMasked: string | null; requestedMemberNo: string | null; submittedAt: string; candidates: MemberProfile[]; hasMoreCandidates: boolean; decision: MemberClaimDecision | null }
 export interface OwnerMemberClaims { items: OwnerMemberClaim[]; limit: number; hasMore: boolean }
+export const requestMemberRecoveryInput = z.object({ requestId: z.uuid(), memberNo: z.string().trim().min(1).max(50), newPhone: memberPhone.optional(), reason: z.string().trim().min(4).max(300) }).strict();
+export type RequestMemberRecoveryInput = z.infer<typeof requestMemberRecoveryInput>;
+export interface RecoveryProgressEvent { id: string; outcome: 'protected' | 'restored' | 'rejected'; reason: string; decidedAt: string }
+export interface CustomerMemberRecovery { id: string; storeId: string; memberNo: string; newPhoneMasked: string | null; reason: string; submittedAt: string; status: 'pending'|'protected'|'restored'|'rejected'; verificationCode: string | null; events: RecoveryProgressEvent[] }
+export interface CustomerMemberRecoveries { items: CustomerMemberRecovery[]; limit: number; hasMore: boolean }
+export const decideMemberRecoveryInput = z.discriminatedUnion('outcome', [
+  z.object({ requestId: z.uuid(), outcome: z.literal('protected'), expectedBindingId: z.uuid(), reason: z.string().trim().min(4).max(300) }).strict(),
+  z.object({ requestId: z.uuid(), outcome: z.literal('restored'), expectedBindingId: z.uuid(), verificationCode: z.string().trim().regex(/^[A-F0-9]{8}$/), identityVerified: z.literal(true), originalOwnershipVerified: z.literal(true), verificationMethod: z.enum(['original_account','in_person_documents']), evidence: z.string().trim().min(8).max(500), reason: z.string().trim().min(4).max(300) }).strict(),
+  z.object({ requestId: z.uuid(), outcome: z.literal('rejected'), expectedBindingId: z.uuid().nullable().default(null), originalOwnershipVerified: z.boolean().default(false), evidence: z.string().trim().max(500).default(''), reason: z.string().trim().min(4).max(300) }).strict()
+    .refine(v => !v.originalOwnershipVerified || v.evidence.length >= 8, '解除保护需充分核验依据'),
+]);
+export type DecideMemberRecoveryInput = z.input<typeof decideMemberRecoveryInput>;
+export const addRecoveryFieldNoteInput = z.object({ requestId: z.uuid(), verificationCode: z.string().trim().regex(/^[A-F0-9]{8}$/), note: z.string().trim().min(4).max(500) }).strict();
+export type AddRecoveryFieldNoteInput = z.infer<typeof addRecoveryFieldNoteInput>;
+export interface RecoveryFieldNote { id: string; recoveryId: string; note: string; recordedBy: string; recordedAt: string }
+export interface MemberBindingHistory { id: string; customerId: string; boundAt: string; parentBindingId: string | null; revokedAt: string | null; revokedBy: string | null; revocationReason: string | null }
+export interface MemberContactHistory { version: number; phoneMasked: string | null; recordedAt: string; recoveryId: string | null }
+export interface OwnerMemberRecovery extends Omit<CustomerMemberRecovery,'verificationCode'|'events'> { customerId: string; member: CustomerMember | null; activeBinding: MemberBindingHistory | null; bindings: MemberBindingHistory[]; contacts: MemberContactHistory[]; holdActive: boolean; notes: RecoveryFieldNote[]; events: (RecoveryProgressEvent & { evidence: string; decidedBy: string; verificationMethod: string | null })[] }
+export interface OwnerMemberRecoveries { items: OwnerMemberRecovery[]; limit: number; hasMore: boolean }
 export interface AuditSummary { id: string; action: string; subjectId: string; caseId: string | null; grantId: string | null; createdAt: string }
 export const publishServiceInput = z.object({
   requestId: z.uuid(), serviceId: z.uuid(), expectedVersion: z.int().min(0).max(2147483646),

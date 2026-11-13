@@ -3,3 +3,5 @@
 .refund-facts{display:grid;grid-template-columns:140px 1fr;gap:12px;overflow-wrap:anywhere}.refund-facts dt{color:#697a72}.refund-facts dd{margin:0}.refund-form{display:flex;flex-direction:column;gap:14px;max-width:650px;margin-top:20px}.refund-application,.refund-completion{margin-top:24px}.refund-detail .ant-alert{margin:16px 0}.refund-section{padding-top:24px;border-top:1px solid #dfe6db}.refund-progress{display:flex;flex-direction:column;gap:10px}
 
 .member-create-form{display:grid;grid-template-columns:140px minmax(180px,360px);align-items:center;gap:14px;margin:20px 0}.member-created{padding:16px;background:#f3f7ee;border-radius:10px;overflow-wrap:anywhere}@media(max-width:650px){.member-create-form{grid-template-columns:1fr}}
+
+.identity-history{overflow-wrap:anywhere}.identity-history .ant-table-cell{overflow-wrap:anywhere}.recovery-event{padding:14px 0;border-bottom:1px solid #e1e8db}.identity-history .ant-alert{margin:18px 0}

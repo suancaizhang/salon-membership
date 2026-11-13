@@ -5,12 +5,13 @@ import { createMemberInput, searchMembersInput, enterCustomerStoreInput, request
 import { BusinessError, type Onboarding } from './index';
 import { inMerchantStore } from './merchant-store';
 import { encryptContact } from './crypto';
+import { assertMemberIdentityAvailable } from './member-identity-state';
 import { decideMemberClaimInput, type DecideMemberClaimInput, type MemberClaimDecision, type OwnerMemberClaims } from '@salon/contracts';
 
 interface MemberRow extends Record<string, unknown> { id: string; store_id: string; member_no: string; display_name: string; phone_masked: string | null; source: MemberProfile['source']; created_by: string | null; created_at: string; duplicate_count: number; request_hash: string }
 const memberSummary = (r: MemberRow): MemberProfile => ({ id: r.id, storeId: r.store_id, memberNo: r.member_no, displayName: r.display_name, phoneMasked: r.phone_masked,
   source: r.source, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), duplicatePhoneCount: r.duplicate_count });
-const memberFields = sql`m.*,(SELECT count(*)::int FROM members other WHERE other.store_id=m.store_id AND other.phone_lookup=m.phone_lookup) AS duplicate_count`;
+const memberFields = sql`m.*,(SELECT count(*)::int FROM member_current_profiles other WHERE other.store_id=m.store_id AND other.phone_lookup=m.phone_lookup) AS duplicate_count`;
 interface ClaimRow extends Record<string, unknown> { id: string; store_id: string; customer_id: string; request_hash: string; phone_lookup: string | null; phone_masked: string | null; requested_member_no: string | null; submitted_at: string }
 interface DecisionRow extends Record<string, unknown> { id: string; outcome: 'approved' | 'rejected'; reason: string; decided_at: string; request_hash: string }
 const decisionSummary = (r: DecisionRow): MemberClaimDecision => ({ id: r.id, outcome: r.outcome, reason: r.reason, decidedAt: new Date(r.decided_at).toISOString() });
@@ -19,7 +20,7 @@ async function readDecision(tx: Transaction, storeId: string, claimId: string): 
   return result.rows[0] ? decisionSummary(result.rows[0]) : null;
 }
 async function readMember(tx: Transaction, storeId: string, id: string): Promise<MemberProfile> {
-  const result = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM members m WHERE m.store_id=${storeId} AND m.id=${id}`);
+  const result = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM member_current_profiles m WHERE m.store_id=${storeId} AND m.id=${id}`);
   if (!result.rows[0]) throw new BusinessError('MEMBER_NOT_FOUND', '会员不存在或不属于本店', 404);
   return memberSummary(result.rows[0]);
 }
@@ -41,11 +42,12 @@ export class MemberIdentity {
       if (await readDecision(tx, storeId, claimId)) throw new BusinessError('CLAIM_ALREADY_DECIDED', '该申请已处理，请查询原决定', 409);
       if (input.outcome === 'approved') {
         if (input.verificationCode !== this.code(claim)) throw new BusinessError('CLAIM_CODE_MISMATCH', '核验码与顾客本次申请不一致，请当面核对', 409);
-        const candidate = await tx.execute<{ phone_lookup: string | null; member_no: string }>(sql`SELECT phone_lookup,member_no FROM members WHERE store_id=${storeId} AND id=${input.memberId}`);
+        const candidate = await tx.execute<{ phone_lookup: string | null; member_no: string }>(sql`SELECT phone_lookup,member_no FROM member_current_profiles WHERE store_id=${storeId} AND id=${input.memberId}`);
         if (!candidate.rows[0]) throw new BusinessError('MEMBER_NOT_FOUND', '会员不存在或不属于本店', 404);
+        await assertMemberIdentityAvailable(tx,storeId,input.memberId);
         if (claim.phone_lookup ? candidate.rows[0].phone_lookup !== claim.phone_lookup : candidate.rows[0].member_no !== claim.requested_member_no)
           throw new BusinessError('CLAIM_MEMBER_MISMATCH', '选定档案与本次申请不匹配，请重新核对编号或手机号', 409);
-        const occupied = await tx.execute(sql`SELECT id FROM member_bindings WHERE store_id=${storeId} AND (member_id=${input.memberId} OR customer_id=${claim.customer_id})`);
+        const occupied = await tx.execute(sql`SELECT id FROM member_bindings WHERE store_id=${storeId} AND revoked_at IS NULL AND (member_id=${input.memberId} OR customer_id=${claim.customer_id})`);
         if (occupied.rows.length) throw new BusinessError('MEMBER_ALREADY_BOUND', '会员或本店顾客身份已绑定，不能覆盖；请走账户恢复', 409);
       }
       const id = randomUUID(); const memberId = input.outcome === 'approved' ? input.memberId : null;
@@ -62,7 +64,7 @@ export class MemberIdentity {
         WHERE c.store_id=${storeId} ORDER BY (d.id IS NULL) DESC,c.submitted_at DESC,c.id LIMIT 101`);
       const items: OwnerMemberClaims['items'] = [];
       for (const row of result.rows.slice(0,100)) {
-        const candidates = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM members m WHERE m.store_id=${storeId}
+        const candidates = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM member_current_profiles m WHERE m.store_id=${storeId}
           AND ${row.phone_lookup ? sql`m.phone_lookup=${row.phone_lookup}` : sql`m.member_no=${row.requested_member_no}`}
           ORDER BY m.created_at DESC,m.id LIMIT 101`);
         items.push({ id: row.id, storeId, customerId: row.customer_id, phoneMasked: row.phone_masked, requestedMemberNo: row.requested_member_no,
@@ -122,7 +124,7 @@ export class MemberIdentity {
       }
       const entered = await tx.execute(sql`SELECT user_id FROM customer_profiles WHERE user_id=${actor.userId} AND current_store_id=${storeId}`);
       if (!entered.rows.length) throw new BusinessError('STORE_NOT_ENTERED', '请先进入当前门店再申请认领', 409);
-      const bound = await tx.execute(sql`SELECT id FROM member_bindings WHERE store_id=${storeId} AND customer_id=${actor.userId}`);
+      const bound = await tx.execute(sql`SELECT id FROM member_bindings WHERE store_id=${storeId} AND customer_id=${actor.userId} AND revoked_at IS NULL`);
       if (bound.rows.length) throw new BusinessError('MEMBER_ALREADY_BOUND', '你已绑定本店会员，请查看本人资料', 409);
       const pending = await tx.execute<ClaimRow>(sql`SELECT c.* FROM member_claims c WHERE c.store_id=${storeId} AND c.customer_id=${actor.userId}
         AND NOT EXISTS(SELECT 1 FROM member_claim_decisions d WHERE d.store_id=c.store_id AND d.claim_id=c.id) ORDER BY c.submitted_at DESC,c.id LIMIT 1`);
@@ -139,10 +141,14 @@ export class MemberIdentity {
     return this.customer(token, async (tx, actor) => {
       const store = await this.storefront(tx, storeId);
       const result = await tx.execute<ClaimRow>(sql`SELECT * FROM member_claims WHERE store_id=${storeId} AND customer_id=${actor.userId} ORDER BY submitted_at DESC,id LIMIT 101`);
-      const bound = await tx.execute<MemberRow>(sql`SELECT m.* FROM members m JOIN member_bindings b ON b.store_id=m.store_id AND b.member_id=m.id WHERE b.store_id=${storeId} AND b.customer_id=${actor.userId}`);
+      const bound = await tx.execute<MemberRow>(sql`SELECT m.* FROM member_current_profiles m JOIN member_bindings b ON b.store_id=m.store_id AND b.member_id=m.id WHERE b.store_id=${storeId} AND b.customer_id=${actor.userId} AND b.revoked_at IS NULL`);
       const row = bound.rows[0];
+      const holds = await tx.execute(sql`SELECT h.id FROM member_identity_holds h JOIN member_bindings b ON b.store_id=h.store_id AND b.member_id=h.member_id WHERE b.store_id=${storeId} AND b.customer_id=${actor.userId} AND b.revoked_at IS NULL AND h.released_at IS NULL`);
+      const revoked = await tx.execute<{id:string;revoked_at:string;revocation_reason:string}>(sql`SELECT id,revoked_at,revocation_reason FROM member_bindings WHERE store_id=${storeId} AND customer_id=${actor.userId} AND revoked_at IS NOT NULL ORDER BY revoked_at DESC,id LIMIT 100`);
       return { store, member: row ? { id: row.id, storeId, memberNo: row.member_no, displayName: row.display_name, phoneMasked: row.phone_masked } : null,
-        claims: await Promise.all(result.rows.slice(0,100).map(row => this.claim(tx, row))), hasMore: result.rows.length > 100 };
+        claims: await Promise.all(result.rows.slice(0,100).map(row => this.claim(tx, row))), hasMore: result.rows.length > 100,
+        identityProtection:holds.rows.length?{message:'会员身份争议保护中，请到店补充核验资料；原记录保留'}:null,
+        revokedBindings:revoked.rows.map(b=>({id:b.id,revokedAt:new Date(b.revoked_at).toISOString(),reason:b.revocation_reason})) };
     }, storeId);
   }
   async create(token: string, storeId: string, raw: CreateMemberInput, ownerOnly = false): Promise<MemberProfile> {
@@ -163,7 +169,7 @@ export class MemberIdentity {
   async list(token: string, storeId: string, raw: SearchMembersInput = {}, ownerOnly = false): Promise<MemberDirectory> {
     const input = searchMembersInput.parse(raw);
     return inMerchantStore({ ...this.options, concealStore: ownerOnly }, token, storeId, ownerOnly, async tx => {
-      const result = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM members m WHERE m.store_id=${storeId}
+      const result = await tx.execute<MemberRow>(sql`SELECT ${memberFields} FROM member_current_profiles m WHERE m.store_id=${storeId}
         ${input.phone ? sql`AND m.phone_lookup=${this.phoneLookup(storeId, input.phone)}` : sql``}
         ${input.memberNo ? sql`AND m.member_no=${input.memberNo}` : sql``} ORDER BY m.created_at DESC,m.id LIMIT 101`);
       return { items: result.rows.slice(0,100).map(memberSummary), limit: 100, hasMore: result.rows.length > 100 };

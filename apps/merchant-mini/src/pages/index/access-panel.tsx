@@ -4,6 +4,7 @@ import Taro from '@tarojs/taro';
 import type { AuditSummary, CaseSummary, GrantCaseInput, MemberSummary, OwnerInvitation, SelectedStore, StaffSummary } from '@salon/contracts';
 import OrderPanel from './order-panel';
 import MemberPanel from './member-panel';
+import RecoveryFieldPanel from './recovery-field-panel';
 
 export type MerchantRequest = <T>(path: string, method?: 'GET' | 'POST', data?: unknown) => Promise<T>;
 // Request IDs are deduplication keys, not security capabilities.
@@ -69,6 +70,7 @@ export default function AccessPanel({ store, request, onDenied }: { store: Selec
     <Text className="body-text">当前身份：{store.role === 'owner' ? '店主' : '收银'}。所有操作仅适用于此门店。</Text>
     <OrderPanel store={store} request={request} onDenied={onDenied}/>
     <MemberPanel key={store.id} storeId={store.id} request={request} onDenied={onDenied}/>
+    <RecoveryFieldPanel key={'recovery-'+store.id} storeId={store.id} request={request} onDenied={onDenied}/>
     {!!error && <View className="error">{error}</View>}
     {store.role === 'owner' ? <>
       <View className="section-title"><Text className="card-title">人员管理</Text><Button className="secondary" disabled={busy} onClick={() => run(invite)}>邀请收银</Button></View>

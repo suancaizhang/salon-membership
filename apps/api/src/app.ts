@@ -6,12 +6,13 @@ import { json, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity } from '@salon/business';
+import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity, MemberRecovery } from '@salon/business';
 import { createStoreInput, createCaseInput, grantCaseInput, publishServiceInput, saveServiceStaffInput, createWalkInInput, settleCashInput, dailySummaryDay, approvePriceInput, completeWaiverInput, recordExternalInput, requestCashRefundInput, completeCashRefundInput } from '@salon/contracts';
 import type { Database } from '@salon/db';
 import { DevelopmentWechatLogin, RealWechatLogin } from './wechat';
 import { merchantDevelopmentInput as identityInput, type ApiMeta } from '@salon/contracts';
 import { createMemberInput, searchMembersInput, enterCustomerStoreInput, requestMemberClaimInput, decideMemberClaimInput } from '@salon/contracts';
+import { requestMemberRecoveryInput, decideMemberRecoveryInput, addRecoveryFieldNoteInput } from '@salon/contracts';
 
 export interface ApplicationOptions {
   db: Database;
@@ -69,8 +70,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T07' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T07', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T08' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T08', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -356,6 +357,34 @@ class CustomerMembersController {
   claim(@Req() req: Request, @Param('storeId') storeId: string, @Body() body: unknown) { return this.members.requestClaim(merchantToken(req), uuid.parse(storeId), requestMemberClaimInput.parse(body)); }
 }
 
+@ApiTags('T08 顾客账户恢复申请')
+@Controller('api/customer/stores/:storeId/member-recoveries')
+class CustomerRecoveriesController {
+  constructor(@Inject(MemberRecovery) private readonly recoveries: MemberRecovery) {}
+  @Get() list(@Req() req: Request,@Param('storeId') storeId: string) { return this.recoveries.listCustomer(merchantToken(req),uuid.parse(storeId)); }
+  @Post() @HttpCode(200)
+  request(@Req() req: Request,@Param('storeId') storeId: string,@Body() body: unknown) { return this.recoveries.request(merchantToken(req),uuid.parse(storeId),requestMemberRecoveryInput.parse(body)); }
+}
+@ApiTags('T08 店主恢复与争议保护')
+@ApiCookieAuth('merchant_session')
+@Controller('api/merchant/owner/stores/:storeId/member-recoveries')
+class OwnerRecoveriesController {
+  constructor(@Inject(MemberRecovery) private readonly recoveries: MemberRecovery,@Inject(OPTIONS) private readonly options: ApplicationOptions) {}
+  @Get() list(@Req() req: Request,@Param('storeId') storeId: string) { return this.recoveries.listOwner(ownerToken(req,this.options),uuid.parse(storeId)); }
+  @Get(':id') detail(@Req() req: Request,@Param('storeId') storeId: string,@Param('id') id: string) { return this.recoveries.getCase(ownerToken(req,this.options),uuid.parse(storeId),uuid.parse(id)); }
+  @Post(':id/decision') @HttpCode(200)
+  decide(@Req() req: Request,@Param('storeId') storeId: string,@Param('id') id: string,@Body() body: unknown) {
+    assertOwnerRequest(req,this.options,true);return this.recoveries.decide(ownerToken(req,this.options),uuid.parse(storeId),uuid.parse(id),decideMemberRecoveryInput.parse(body));
+  }
+}
+@ApiTags('T08 现场恢复线索')
+@Controller('api/merchant/stores/:storeId/member-recoveries/:id/field-notes')
+class RecoveryFieldNotesController {
+  constructor(@Inject(MemberRecovery) private readonly recoveries: MemberRecovery) {}
+  @Post() @HttpCode(200)
+  record(@Req() req: Request,@Param('storeId') storeId: string,@Param('id') id: string,@Body() body: unknown) { return this.recoveries.addFieldNote(merchantToken(req),uuid.parse(storeId),uuid.parse(id),addRecoveryFieldNoteInput.parse(body)); }
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
   const wechat = options.mode === 'development' ? new DevelopmentWechatLogin() : new RealWechatLogin(options.wechatAppId!, options.wechatSecret!);
@@ -363,7 +392,7 @@ export async function createApplication(options: ApplicationOptions) {
   const customerWechat = options.mode === 'development' ? new DevelopmentWechatLogin('customer')
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
-  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController], providers: [
+  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
@@ -373,6 +402,7 @@ export async function createApplication(options: ApplicationOptions) {
     { provide: OrderAdjustments, useValue: new OrderAdjustments({ db: options.db, onboarding }) },
     { provide: CashRefunds, useValue: new CashRefunds({ db: options.db, onboarding, now: options.now }) },
     { provide: MemberIdentity, useValue: new MemberIdentity({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
+    { provide: MemberRecovery, useValue: new MemberRecovery({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
   ] })
   class ApplicationModule {}
   const app = await NestFactory.create(ApplicationModule, { logger: false, bodyParser: false });
@@ -397,7 +427,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T07 与 W01 店主管理接口').setVersion('0.8.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T08 与 W01 店主管理接口').setVersion('0.9.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

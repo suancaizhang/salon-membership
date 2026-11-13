@@ -1,0 +1,40 @@
+import { afterAll,beforeAll,expect,it } from 'vitest';
+import { randomBytes,randomUUID } from 'node:crypto';
+import { MemberIdentity,Onboarding,StoreAccess } from '@salon/business';
+import { connectDatabase } from '@salon/db';
+import { createApplication } from '../apps/api/src/app';
+import { DevelopmentWechatLogin } from '../apps/api/src/wechat';
+import { provisionAdmin } from '../packages/business/src/provision-admin';
+let app:Awaited<ReturnType<typeof createApplication>>,connection:ReturnType<typeof connectDatabase>,base:string,storeId:string,memberNo:string,memberId:string,old:string,target:string,cashier:string,cookie:string;
+const origin='http://127.0.0.1:5174';const write=()=>({Cookie:cookie,Origin:origin,'X-Merchant-Session':'cookie'});
+function request(path:string,body?:unknown,headers:Record<string,string>={}){return fetch(base+'/api'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)});}
+beforeAll(async()=>{
+  connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');const onboarding=new Onboarding({db:connection.db,encryptionKey,wechat:new DevelopmentWechatLogin(),customerWechat:new DevelopmentWechatLogin('customer')});
+  await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!,'recovery-http@test.local','recovery-http-password');const admin=(await onboarding.loginAdmin('recovery-http@test.local','recovery-http-password')).token;
+  const store=await onboarding.createStore(admin,{requestId:randomUUID(),name:'恢复HTTP测试店',address:'西安市测试路18号',contactName:'店主',contactPhone:'13800000001'});storeId=store.id;const owner=(await onboarding.loginMerchant('recovery-http-owner')).token;await onboarding.acceptOwnerInvitation(owner,(await onboarding.createOwnerInvitation(admin,storeId)).code);
+  const access=new StoreAccess({db:connection.db,onboarding});cashier=(await onboarding.loginMerchant('recovery-http-cashier')).token;await access.acceptCashier(cashier,(await access.inviteCashier(owner,storeId)).code);
+  old=(await onboarding.loginCustomer('recovery-http-old')).token;target=(await onboarding.loginCustomer('recovery-http-target')).token;const members=new MemberIdentity({db:connection.db,onboarding,encryptionKey});const member=await members.create(cashier,storeId,{requestId:randomUUID(),displayName:'原会员',phone:'13800000007'});memberId=member.id;memberNo=member.memberNo;
+  await members.enterStore(old,{requestId:randomUUID(),storeId});await members.enterStore(target,{requestId:randomUUID(),storeId});const claim=await members.requestClaim(old,storeId,{requestId:randomUUID(),memberNo});await members.decideClaim(owner,storeId,claim.id,{requestId:randomUUID(),outcome:'approved',memberId,verificationCode:claim.verificationCode!,identityVerified:true,reason:'核对原持有人会员卡和本次申请'});
+  app=await createApplication({db:connection.db,encryptionKey,mode:'development',ownerOrigin:origin,adminOrigin:'http://127.0.0.1:5173'});await app.listen(0,'127.0.0.1');base=await app.getUrl();cookie=(await request('/auth/merchant/development',{identity:'recovery-http-owner'},{Origin:origin,'X-Merchant-Session':'cookie'})).headers.get('set-cookie')!;
+});
+afterAll(async()=>{await app?.close();await connection?.pool.end();});
+it('恢复HTTP贯通申请、现场线索、争议保护和核验换绑，Cookie/Origin与独立身份限制均生效',async()=>{
+  const customerPath=`/customer/stores/${storeId}/member-recoveries`;const customerAuth={Authorization:`Bearer ${target}`};const ownerPath=`/merchant/owner/stores/${storeId}/member-recoveries`;
+  const input={requestId:randomUUID(),memberNo,newPhone:'13900000009',reason:'原微信无法使用，申请核验恢复到本账号'};
+  const response=await request(customerPath,input,customerAuth);expect(response.status).toBe(200);const recovery=await response.json();expect(recovery.status).toBe('pending');expect(JSON.stringify(recovery)).not.toContain(memberId);expect(JSON.stringify(recovery)).not.toContain(input.newPhone);
+  expect(await (await request(customerPath,input,customerAuth)).json()).toEqual(recovery);expect((await request(customerPath,{...input,memberId},customerAuth)).status).toBe(400);
+  expect((await request(ownerPath)).status).toBe(401);expect((await request(ownerPath,undefined,customerAuth)).status).toBe(400);expect((await request(`/merchant/stores/${storeId}/member-recoveries`,undefined,{Authorization:`Bearer ${cashier}`})).status).toBe(404);
+  const detail=await (await request(ownerPath+'/'+recovery.id,undefined,{Cookie:cookie})).json();const expectedBindingId=detail.activeBinding.id;expect(JSON.stringify(detail)).not.toContain(recovery.verificationCode);
+  const note=await request(`/merchant/stores/${storeId}/member-recoveries/${recovery.id}/field-notes`,{requestId:randomUUID(),verificationCode:recovery.verificationCode,note:'现场见到原会员卡，仍需店主核验归属'},{Authorization:`Bearer ${cashier}`});expect(note.status).toBe(200);
+  const protection={requestId:randomUUID(),outcome:'protected',expectedBindingId,reason:'原账号不可用，证据不足需转争议保护'};
+  expect((await request(ownerPath+'/'+recovery.id+'/decision',protection,{Cookie:cookie})).status).toBe(403);expect((await request(ownerPath+'/'+recovery.id+'/decision',protection,{...write(),Origin:'https://evil.example'})).status).toBe(403);
+  expect((await request(ownerPath+'/'+recovery.id+'/decision',protection,write())).status).toBe(200);
+  expect(await (await request(`/customer/stores/${storeId}/membership`,undefined,{Authorization:`Bearer ${old}`})).json()).toMatchObject({member:null,identityProtection:{message:expect.stringContaining('争议保护')}});
+  const approve={requestId:randomUUID(),outcome:'restored',expectedBindingId,verificationCode:recovery.verificationCode,identityVerified:true,originalOwnershipVerified:true,verificationMethod:'in_person_documents',evidence:'店内保密核验说明：已核对原纸质会员卡、历次原始消费凭据和本次目标申请',reason:'已核验原归属，恢复到本次账号'};
+  const cashierCookie=(await request('/auth/merchant/development',{identity:'recovery-http-cashier'},{Origin:origin,'X-Merchant-Session':'cookie'})).headers.get('set-cookie')!;expect((await request(ownerPath+'/'+recovery.id+'/decision',approve,{...write(),Cookie:cashierCookie})).status).toBe(404);
+  expect((await request(ownerPath+'/'+recovery.id+'/decision',{...approve,originalOwnershipVerified:false},write())).status).toBe(400);
+  const restored=await request(ownerPath+'/'+recovery.id+'/decision',approve,write());expect(restored.status).toBe(200);const event=await restored.json();expect(await (await request(ownerPath+'/'+recovery.id+'/decision',approve,write())).json()).toEqual(event);
+  const visible=await (await request(customerPath,undefined,customerAuth)).json();expect(visible.items[0].status).toBe('restored');expect(JSON.stringify(visible)).not.toContain('店内保密核验说明');
+  expect(await (await request(`/customer/stores/${storeId}/membership`,undefined,customerAuth)).json()).toMatchObject({member:{id:memberId,memberNo,phoneMasked:'139****0009'}});
+  const oldMembership=await (await request(`/customer/stores/${storeId}/membership`,undefined,{Authorization:`Bearer ${old}`})).json();expect(oldMembership.member).toBeNull();expect(oldMembership.revokedBindings).toHaveLength(1);expect(JSON.stringify(oldMembership)).not.toContain('139****0009');
+});
