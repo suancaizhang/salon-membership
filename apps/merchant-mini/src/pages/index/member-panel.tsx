@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Input, Text, View } from '@tarojs/components';
 import type { CreateMemberInput, MemberDirectory, MemberProfile } from '@salon/contracts';
 import type { MerchantRequest } from './access-panel';
-const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const n = Math.floor(Math.random()*16); return (c === 'x' ? n : (n & 3)|8).toString(16); });
+export const uuid = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const n = Math.floor(Math.random()*16); return (c === 'x' ? n : (n & 3)|8).toString(16); });
 export default function MemberPanel({ storeId, request, onDenied }: { storeId: string; request: MerchantRequest; onDenied: () => void }) {
   const [name,setName] = useState(''); const [phone,setPhone] = useState(''); const [query,setQuery] = useState('');
   const [data,setData] = useState<MemberDirectory>(); const [created,setCreated] = useState<MemberProfile>(); const [error,setError] = useState(''); const [busy,setBusy] = useState(false);

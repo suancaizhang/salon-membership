@@ -1,12 +1,23 @@
 # 理发店会员与收款平台
 
-当前已完成 **T01–T08 与 W01** 的本地开发。T08 新增账户恢复与换绑：店主在 Web 核验与处理争议，顾客小程序申请和出示核验码，商家小程序补充现场线索。恢复保留原会员和历史，旧绑定撤销与联系方式版本可追溯；证据不足保留归属并转争议保护。门店仍处于配置中的开发验收环境。
+当前已完成 **T01–T09 与 W01** 的本地开发。T09 新增套餐与顾客约定：店主 Web 发布经营主体和储值/次卡套餐版本，店主或收银发起会员购买约定，顾客查看、确认并复制凭证，也可核验后登记线下确认。旧约定不随配置改变，争议保护和换绑限制继续生效。**本轮不收款、不发放余额或次数**；门店仍处于配置中的开发验收环境。
 
-技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、TDD 结果及限制见 [T08 开发记录](docs/12-t08-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
+技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T09 开发记录](docs/16-t09-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
 
 2026-11-13 补充方案见 [商家 Web 主端、客户端备选与平台公众号](docs/13-merchant-client-plan.md)：**Web 继续作为商家主端，Tauri 仅为备选**；Windows 优先验证，iPad 首期使用 Safari；在线统一记账，前期每店1～2台设备；平台统一公众号准备建设，打印后期安排。公众号、打印和备选客户端尚未实施。
 
-本轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。零数据库迁移，运行中的 Web 刷新页面即可查看。
+前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09 需执行新增迁移并重启 API，见下方说明。
+
+## T09 套餐与顾客约定
+
+1. 在店主 Web 选择门店，进入「套餐与约定 → 套餐与主体设置」。填写实际经营主体及登记信息，再发布储值或单服务次卡套餐；主体登记不代表已完成资质核验。
+2. 返回购买约定，明确选择本店会员和套餐，创建待确认约定。商家小程序也可按完整会员编号或手机号查找并明确选择会员，由店主/收银创建。
+3. 已核验顾客在小程序查看本人完整凭证，明确阅读后确认，可复制文本自行留存。无微信绑定的会员由店员核验原身份、展示条款并取得顾客确认，填写至少8字的纸面/现场依据后登记。
+4. 主体或适用服务变化后需重发套餐；旧约定保持原版本。创建后换绑须重新创建约定，旧账号不再可读，争议保护期间不能新建或确认。
+
+单笔约定实付不超过1000元，无自动失效日期。约定确认不代表收款；3000元合并本金限额、待付预占及本金/赠额发放由下一切片 **T10** 实施。列表显示最近100笔，Web及顾客端可按完整购买编号查询旧凭证。
+
+已有本地环境先运行 `pnpm db:migrate`，应用 `0018_purchase_agreements.sql`，再重启 `pnpm dev`；不重置已有门店与数据。开发记录、接口和截图见 [T09](docs/16-t09-development.md)。
 
 ## 本地启动
 
@@ -187,10 +198,10 @@ pnpm test:e2e
 |---|---|
 | `apps/api` | NestJS HTTP 接入、微信 Adapter、会话与基础请求保护 |
 | `apps/admin-web` | 平台门店开通、案件分配与客服限定访问 |
-| `apps/owner-web` | 店主 Web 管理主端；登录、有效门店、日结、批准历史及 T06 现金退款/错误撤销管理 |
+| `apps/owner-web` | 店主 Web 管理主端；登录、有效门店、日结、批准历史、退款、会员恢复核验及套餐与顾客约定 |
 | `apps/merchant-mini` | 商家登录、切店、员工与客服授权、服务配置、散客开单、现金凭证与店主日结 |
-| `apps/customer-mini` | 顾客独立登录、门店进入/到访记录、认领申请和本人核验资料查询 |
-| `packages/business` | Onboarding、StoreAccess、MemberIdentity、ServiceOrders、CashSettlement、CashRefunds、OrderAdjustments、OwnerManagement Module，隐藏身份、事务、权限、快照、幂等、结算和审计细节 |
+| `apps/customer-mini` | 顾客独立登录、门店进入/到访记录、认领/恢复申请、本人核验资料及购买约定查看/确认/保存 |
+| `packages/business` | Onboarding、StoreAccess、MemberIdentity、ServiceOrders、CashSettlement、CashRefunds、OrderAdjustments、OwnerManagement、MemberRecovery、PurchaseAgreements Module，隐藏身份、事务、权限、快照、幂等、结算和审计细节 |
 | `packages/contracts` | 输入校验和客户端契约 |
 | `packages/db` | Drizzle 事务入口、PostgreSQL 迁移及 RLS |
 | `scripts` | 本地数据库、初始化、构建配置和端到端测试环境 |

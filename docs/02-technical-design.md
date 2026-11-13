@@ -5,7 +5,7 @@
 > 产品基线：[产品设计 v0.2](01-product-design.md)
 > 配套：[首版开发计划](03-development-plan.md)
 > 最新增量：[商家 Web 主端、客户端备选与公众号方案](13-merchant-client-plan.md)。Web 主端保留，iPad 使用 Safari，业务仅在线；Tauri 未启用，公众号与打印待建设。
-> 当前工程：T01–T08 本地开发与自动化验收完成，最新状态见 [T08 开发记录](12-t08-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
+> 当前工程：T01–T09 本地开发与自动化验收完成，最新状态见 [T09 开发记录](16-t09-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
 
 > T06 范围增量：现金整单退款与错误登记撤销由店主 Web 管理，小程序保留现场申请；范围、验收及实际交付状态见 [T06](10-t06-development.md)。业务依赖仍为 T05。
 
@@ -179,7 +179,7 @@ erDiagram
 | `auth_identities` | `user_id, provider, app_id, subject_id`，四元身份中的 `provider + app_id + subject_id` 唯一；UnionID 可空 |
 | `sessions` | 会话令牌摘要、客户端、失效时间、撤销时间；员工停用后立即无法操作 |
 | `stores` | 门店名、联系方式、地址、当前主体版本、配置/培训/正式营业状态、停业和风险状态、正式启用时间 |
-| `store_entities` | 经营与债务承担主体的不可变版本、有效区间、核验案件和材料引用 |
+| `store_subject_versions`（T09） | 店主录入的经营主体不可变版本、门店名称和实际地址；不是资质核验结果。后续主体交接案件在T28扩展，不覆盖历史购买快照 |
 | `store_staff` | `store_id, user_id, role, status`；同一用户可被多店授权 |
 | `service_staff` | 门店主要服务人员，可不具备登录账号，离职仅停用 |
 | `support_access_grants` | 客服、门店、案件、允许动作、资源范围、到期时间、授权者；所有访问留痕 |
@@ -194,8 +194,10 @@ erDiagram
 | `identity_cases`（后续扩展） | 重复档案整理等其他身份案件；已交付的认领和恢复使用上述独立事实表，不以本表冒充已实现 |
 | `store_visits` | 用户、门店、首次来源、最近访问；消费门店另由订单确定 |
 | `services` / `offer_versions` | 服务稳定 ID 与在售状态；储值/次卡套餐不可变版本、实付、赠额/总次数、服务约束、价格规则、合同版本 |
-| `agreement_acceptances` | 会员、订单版本、经营主体快照、条款快照/文件哈希、确认方式、时间、操作人和凭证 |
+| `purchase_orders / purchase_confirmations`（T09） | 独立购买约定及只追加确认；锁定会员/绑定版本、主体/套餐/服务/金额/扣款和退款规则快照及哈希。线上本人或线下核验留依据；尚非支付或权益订单 |
 | `payment_accounts` | 门店、渠道、商户身份版本、授权及证书引用、消费/储值/次卡各自能力与核验依据；不保存明文私钥 |
+
+T09 的 `offer_versions` 为实际不可变套餐表；发布和开单校验当前主体/服务版本，历史凭证不跟随配置变化。四张新表启用 FORCE RLS，运行角色仅 SELECT/INSERT；确认及审计同事务，使用与T08相同的门店事务锁。收银通过最小授权函数读取本店当前绑定编号，不取得顾客账号。具体安全边界及接口见 [T09](16-t09-development.md)。单笔实付≤1000元；3000元合并本金与待付预占由T10资金/权益事务负责，本轮无收款及发放入口。
 
 ### 5.4 订单 支付与退款
 

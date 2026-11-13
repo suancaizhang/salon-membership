@@ -5,6 +5,7 @@ import type { AuditSummary, CaseSummary, GrantCaseInput, MemberSummary, OwnerInv
 import OrderPanel from './order-panel';
 import MemberPanel from './member-panel';
 import RecoveryFieldPanel from './recovery-field-panel';
+import PurchasePanel from './purchase-panel';
 
 export type MerchantRequest = <T>(path: string, method?: 'GET' | 'POST', data?: unknown) => Promise<T>;
 // Request IDs are deduplication keys, not security capabilities.
@@ -71,6 +72,7 @@ export default function AccessPanel({ store, request, onDenied }: { store: Selec
     <OrderPanel store={store} request={request} onDenied={onDenied}/>
     <MemberPanel key={store.id} storeId={store.id} request={request} onDenied={onDenied}/>
     <RecoveryFieldPanel key={'recovery-'+store.id} storeId={store.id} request={request} onDenied={onDenied}/>
+    <PurchasePanel key={'purchase-'+store.id} storeId={store.id} request={request} onDenied={onDenied}/>
     {!!error && <View className="error">{error}</View>}
     {store.role === 'owner' ? <>
       <View className="section-title"><Text className="card-title">人员管理</Text><Button className="secondary" disabled={busy} onClick={() => run(invite)}>邀请收银</Button></View>

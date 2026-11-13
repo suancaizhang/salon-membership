@@ -4,6 +4,7 @@ import Taro, { useLoad } from '@tarojs/taro';
 import type { CustomerContext, SessionResult } from '@salon/contracts';
 import Membership, { uuid } from './membership';
 import Recovery from './recovery';
+import Purchases from './purchases';
 const tokenKey='salon.customer.session';
 function storeIdFrom(value: string): string { const id=value.trim().replace(/^salon-store:/,'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new Error('请扫描门店信息码或填写完整门店编号');return id; }
 export default function CustomerHome() {
@@ -42,6 +43,6 @@ export default function CustomerHome() {
     {!token?<View className="card"><Text className="card-title">顾客登录</Text>{DEV_LOGIN && <Input value={identity} onInput={e=>setIdentity(e.detail.value)} placeholder="顾客开发身份" maxlength={40}/>}<Button disabled={busy} onClick={login}>{DEV_LOGIN?'顾客开发登录':'顾客微信登录'}</Button></View>:<>
       <View className="card"><Text className="card-title">进入门店</Text><Input value={entry} onInput={e=>setEntry(e.detail.value)} placeholder="门店编号或 salon-store 信息码" maxlength={100}/><View className="actions"><Button disabled={busy} onClick={()=>select(entry)}>进入这家门店</Button><Button disabled={busy} onClick={scan}>扫描门店信息码</Button></View><Text className="note">信息码用于选择门店，不是支付码。</Text></View>
       {context && <View className="card"><Text className="first-source">首次来源：{first?.name || context.firstStoreId || '尚未进入门店'}</Text><Text className="note">首次来源不限制在其他店建会员；不同门店各自核验。</Text><Text className="card-title">我到访过的门店</Text>{context.stores.map(s=><Button key={s.id} disabled={busy} onClick={()=>select(s.id)}>进入 {s.name}</Button>)}{context.hasMore && <Text>仅显示最近100家，其他门店可重新扫码进入。</Text>}</View>}
-      {selected && <><Membership key={token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/><Recovery key={'recovery-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/></>}<Button onClick={logout}>顾客退出登录</Button>
+      {selected && <><Membership key={token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/><Purchases key={'purchases-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh}/><Recovery key={'recovery-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/></>}<Button onClick={logout}>顾客退出登录</Button>
     </>}<Text className="footer">开发验收版本 · 暂不开放付款与权益消费</Text></View>;
 }
