@@ -1,12 +1,22 @@
 # 理发店会员与收款平台
 
-当前已完成 **T01–T10 与 W01** 的本地开发。T10 新增现金充值：已确认的储值约定先预占限额，再由店主或收银确认现金收妥，本金、赠额、批次及流水同事务发放；未收款可核实取消，结果未知保留原请求核实。顾客只查看本人批次和凭证，日结区分充值收款、权益发放与服务消费。门店仍处于配置中的开发验收环境。
+当前已完成 **T01–T11 与 W01** 的本地开发。T11 新增纯储值消费：现场服务单生成订单专属确认码，顾客本人核对锁价及逐批扣减后确认；本金、赠额、账本、服务单和审计同事务保存。充500送100消费120后余400本金、80赠额；未确认不扣款，旧确认失效后须重新核对。Web查看同一份消费凭证及日结，门店仍处于配置中的开发验收环境。
 
-技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T10 开发记录](docs/17-t10-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
+技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T11 开发记录](docs/18-t11-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[T10](docs/17-t10-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
 
 2026-11-13 补充方案见 [商家 Web 主端、客户端备选与平台公众号](docs/13-merchant-client-plan.md)：**Web 继续作为商家主端，Tauri 仅为备选**；Windows 优先验证，iPad 首期使用 Safari；在线统一记账，前期每店1～2台设备；平台统一公众号准备建设，打印后期安排。公众号、打印和备选客户端尚未实施。
 
-前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09/T10 需执行新增迁移并重启 API，见下方说明。
+前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09–T11 需执行新增迁移并重启 API，见下方说明。
+
+## T11 储值消费与本金、赠额比例扣减
+
+1. 商家小程序打开未结算服务单，在「本人确认储值消费」按完整会员编号或手机号检索并明确选择已核验绑定会员，生成本次确认单。待确认不扣款，不长期冻结余额。
+2. 顾客在本店「本次服务储值消费」粘贴或扫描订单专属确认码，核对服务、锁价版本、应付及各充值批次的本金/赠额，再本人确认。15分钟有效；改价、余额、归属、主体、方案或授权变化时须重新生成并核对。
+3. 本金、赠额按原批次比例扣减，适用服务中先充先用，分摊区间精确到分；充500送100消费120后余400+80。直接完成服务单，本次无现金补款。
+4. 切现金/外部款前先取消待确认储值单并留原因。已扣款不能用取消代替退款。丢响应核实原请求，不重复扣款。
+5. 店员刷新状态、顾客查看/复制凭证，或在Web「储值消费」查看同一份明细。Web本轮管理只读，服务开单和发起确认保留现场小程序。
+
+已有环境执行 `pnpm db:migrate` 应用 `0020–0022` 后重启API，原门店、充值与现金数据保留。详见 [T11开发记录](docs/18-t11-development.md)。本轮不含无手机代确认、次卡核销、消费退款或补差。下一切片为 **T12 现金次卡发放与整数次数核销**。
 
 ## T10 现金充值与本金、赠额发放
 
@@ -15,7 +25,7 @@
 3. 单笔实付不超过1000元，同店同会员未消费本金与储值/次卡待付预占合计不超过3000元；赠额不占本金限额。历史本金未知、争议保护或约定后归属/主体变化不能新充。
 4. 确未收现金时，填写依据并确认取消才释放本单预占；不自动超时释放，不以取消代替已收款退款。取消后重新办理须创建并确认新约定。丢响应保留原命令核实，勿重复收款或另开充值。
 
-日结新增充值现金实际收款、充值现金记账、本金/赠额发放；充值不算服务消费，赠额不算现金收入。当前仅现金开发验收，不含渠道充值、储值消费、次卡发放或退卡。下一切片为 **T11 纯储值消费与原比例扣减**。
+日结新增充值现金实际收款、充值现金记账、本金/赠额发放；充值不算服务消费，赠额不算现金收入。本段为T10充值流程；T11储值消费已另行接通，渠道充值、次卡发放和退卡仍待后续切片。
 
 已有环境执行 `pnpm db:migrate` 应用 `0019_cash_topups.sql` 并重启API；原数据保留。详见 [T10开发记录](docs/17-t10-development.md)。
 
@@ -209,10 +219,10 @@ pnpm test:e2e
 |---|---|
 | `apps/api` | NestJS HTTP 接入、微信 Adapter、会话与基础请求保护 |
 | `apps/admin-web` | 平台门店开通、案件分配与客服限定访问 |
-| `apps/owner-web` | 店主 Web 管理主端；登录、有效门店、日结、批准历史、退款、会员恢复核验、套餐约定与现金充值 |
+| `apps/owner-web` | 店主 Web 管理主端；登录、有效门店、日结、批准历史、退款、会员恢复核验、套餐约定、现金充值和储值消费查询 |
 | `apps/merchant-mini` | 商家登录、切店、员工与客服授权、服务配置、散客开单、现金凭证与店主日结 |
-| `apps/customer-mini` | 顾客独立登录、门店进入/到访记录、认领/恢复申请、本人核验资料、购买约定查看/确认/保存及本金赠额批次与充值凭证 |
-| `packages/business` | Onboarding、StoreAccess、MemberIdentity、ServiceOrders、CashSettlement、CashRefunds、OrderAdjustments、OwnerManagement、MemberRecovery、PurchaseAgreements、CashTopups Module，隐藏身份、事务、权限、快照、幂等、结算和审计细节 |
+| `apps/customer-mini` | 顾客独立登录、门店进入/到访记录、认领/恢复申请、本人核验资料、购买约定查看/确认/保存及本金赠额批次、充值及储值消费确认/凭证 |
+| `packages/business` | Onboarding、StoreAccess、MemberIdentity、ServiceOrders、CashSettlement、CashRefunds、OrderAdjustments、OwnerManagement、MemberRecovery、PurchaseAgreements、CashTopups、StoredValueConsumption Module，隐藏身份、事务、权限、快照、幂等、结算和审计细节 |
 | `packages/contracts` | 输入校验和客户端契约 |
 | `packages/db` | Drizzle 事务入口、PostgreSQL 迁移及 RLS |
 | `scripts` | 本地数据库、初始化、构建配置和端到端测试环境 |

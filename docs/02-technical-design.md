@@ -5,7 +5,7 @@
 > 产品基线：[产品设计 v0.2](01-product-design.md)
 > 配套：[首版开发计划](03-development-plan.md)
 > 最新增量：[商家 Web 主端、客户端备选与公众号方案](13-merchant-client-plan.md)。Web 主端保留，iPad 使用 Safari，业务仅在线；Tauri 未启用，公众号与打印待建设。
-> 当前工程：T01–T10 本地开发与自动化验收完成，最新状态见 [T10 开发记录](17-t10-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
+> 当前工程：T01–T11 本地开发与自动化验收完成，最新状态见 [T11 开发记录](18-t11-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
 
 > T06 范围增量：现金整单退款与错误登记撤销由店主 Web 管理，小程序保留现场申请；范围、验收及实际交付状态见 [T06](10-t06-development.md)。业务依赖仍为 T05。
 
@@ -258,6 +258,8 @@ T10已实际建立 `benefit_accounts / prepay_reservations / prepay_closures / b
 ## 6 金额分摊与并发一致性
 
 ### 6.1 储值与次卡分摊
+
+T11已实际交付 `stored_value_plans / stored_value_receipts / benefit_allocations / stored_value_cancellations`：待确认仅保存锁价及精确分摊快照，本人确认时校验账户/绑定/方案版本再原子完成，无补款时不长期冻结余额。确认码15分钟有效，改价、余额、主体、归属或授权变化需重新确认。受控函数完成扣款，不授予顾客金融表写权限；取消后才切现金。退款恢复仍属T13，当前保存原区间作为后续依据；详见 [T11](18-t11-development.md)。
 
 每充值批次锁定初始本金 `P`、赠额 `G`，总额 `T=P+G`，全部以分表示。为了可逆且最终不丢分，将该批次抽象为 `[0,T)` 的价值区间，定义累计本金 `F(x)=floor(x×P/T)`。使用区间 `[a,b)` 的本金为 `F(b)-F(a)`，赠额为 `(b-a)-本金`。实现只存区间端点，不为每分钱建一行。
 

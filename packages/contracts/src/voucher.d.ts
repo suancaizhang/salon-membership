@@ -1,4 +1,6 @@
 import type {PurchaseVoucher} from './purchases';
 import type {PrepayReservation} from './topups';
+import type {StoredValuePlan} from './stored-value';
+export function formatStoredValue(p:StoredValuePlan):string;
 export function formatTopupReceipt(r:PrepayReservation):string;
 export function formatPurchaseVoucher(purchase:PurchaseVoucher):string;

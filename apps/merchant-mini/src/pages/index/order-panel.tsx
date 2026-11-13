@@ -4,6 +4,7 @@ import type { CreateWalkInInput, PublishServiceInput, SaveServiceStaffInput, Sel
 import type { MerchantRequest } from './access-panel';
 import { CashPanel, DailySummaryPanel } from './cash-panel';
 import ApprovalPanel from './approval-panel';
+import StoredValuePanel from './stored-value-panel';
 
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
 const money=(fen:string)=>{const value=BigInt(fen);return `${value/100n}.${(value%100n).toString().padStart(2,'0')}`;};
@@ -21,6 +22,7 @@ export default function OrderPanel({store,request,onDenied}:{store:SelectedStore
   const [people,setPeople]=useState<ServiceStaffDefinition[]>([]);
   const [orders,setOrders]=useState<ServiceOrder[]>([]);
   const [detail,setDetail]=useState<ServiceOrder>();
+  const [storedPending,setStoredPending]=useState(false),[storedLocked,setStoredLocked]=useState(false);
   const [approvalPending,setApprovalPending]=useState(false);const [cashPending,setCashPending]=useState(false);const [cashRefresh,setCashRefresh]=useState(0);
   const [config,setConfig]=useState(false);
   const [error,setError]=useState('');const [busy,setBusy]=useState(false);
@@ -32,7 +34,7 @@ export default function OrderPanel({store,request,onDenied}:{store:SelectedStore
   const serviceCommand=useRef<PublishServiceInput>();const staffCommand=useRef<SaveServiceStaffInput>();
   const live=useRef(true);const base=`/merchant/stores/${store.id}`;
   const items=Object.values(cart);const total=items.reduce((sum,item)=>sum+BigInt(item.unitPriceFen)*BigInt(item.quantity),0n).toString();
-  const frozen=busy || !!pendingOrder || cashPending || approvalPending;
+  const frozen=busy || !!pendingOrder || cashPending || approvalPending || storedPending;
 
   async function refresh() {
     setDetail(undefined);
@@ -119,13 +121,13 @@ export default function OrderPanel({store,request,onDenied}:{store:SelectedStore
       {people.filter(p=>p.active).map(person=><Button key={person.id} className={staffId===person.id?'choice-button selected':'choice-button'} disabled={frozen} onClick={()=>setStaffId(person.id)}>主要服务人员 {person.name}</Button>)}
       <View className="order-total"><Text>应付 ¥{money(total)}</Text><Text className="note">按默认售价计算</Text></View>
       {pendingOrder && !busy && <Text className="note">保存结果尚未确认，请重试原订单。</Text>}
-      <Button className="primary" loading={busy} disabled={busy || cashPending || approvalPending || (!pendingOrder && (!items.length || !staffId))} onClick={()=>run(saveOrder)}>{pendingOrder?'重试保存原订单':'保存散客单'}</Button>
+      <Button className="primary" loading={busy} disabled={busy || cashPending || approvalPending || storedPending || (!pendingOrder && (!items.length || !staffId))} onClick={()=>run(saveOrder)}>{pendingOrder?'重试保存原订单':'保存散客单'}</Button>
     </View>}
     <Text className="card-title section-gap">最近散客单</Text><Text className="note">显示最近100单，可查看原始服务、售价及人员记录。</Text>
     {!orders.length && <Text className="note">还没有散客服务单。</Text>}
-    {orders.map(order=><View key={order.id} className="order-row"><View><Text>散客 · ¥{money(order.totalFen)} · {order.status==='completed'?'已结算':'未结算'}</Text><Text className="note">{order.serviceStaff.name} · {date(order.openedAt)}</Text></View><Button className="text-button" disabled={busy || cashPending || approvalPending} onClick={()=>run(async()=>{setDetail(undefined);const value=await request<ServiceOrder>(base+'/orders/'+order.id);if(live.current) setDetail(value);})}>查看订单 {order.id.slice(0,8)}</Button></View>)}
-    {detail && <View className="order-detail"><Text className="card-title">散客服务单 · {detail.status==='completed'?'已结算':'未结算'}</Text><Text className="note">订单 {detail.id}</Text><Text className="body-text">主要服务人员：{detail.serviceStaff.name}</Text>{detail.items.map((item,index)=><View key={index} className="order-item"><Text>{item.name} · 版本 {item.serviceVersion}</Text><Text>¥{money(item.unitPriceFen)} × {item.quantity} = ¥{money(item.lineTotalFen)}</Text>{item.payableFen!==item.lineTotalFen && <Text>批准后分摊 ¥{money(item.payableFen)}</Text>}</View>)}<Text className="order-total">应付 ¥{money(detail.totalFen)}</Text><ApprovalPanel key={"approval-"+detail.id} order={detail} canApprove={store.role==="owner"} disabled={cashPending} request={request} onPending={setApprovalPending} onDenied={onDenied} onChanged={next=>{setDetail(next);setOrders(old=>old.map(row=>row.id===next.id?next:row));}}/><CashPanel key={detail.id} disabled={approvalPending} order={detail} request={request} onPending={setCashPending} onDenied={onDenied} onSettled={completed=>{setDetail(completed);setOrders(old=>old.map(row=>row.id===completed.id?completed:row));setCashRefresh(old=>old+1);}}/><Button className="text-button" disabled={cashPending || approvalPending} onClick={()=>setDetail(undefined)}>收起订单详情</Button></View>}
-    <Button className="text-button" disabled={busy || cashPending || approvalPending} onClick={()=>run(refresh)}>刷新服务与订单</Button>
+    {orders.map(order=><View key={order.id} className="order-row"><View><Text>{order.customerType==='member'?'会员':'散客'} · ¥{money(order.totalFen)} · {order.status==='completed'?'已结算':'未结算'}</Text><Text className="note">{order.serviceStaff.name} · {date(order.openedAt)}</Text></View><Button className="text-button" disabled={busy || cashPending || approvalPending || storedPending} onClick={()=>run(async()=>{setDetail(undefined);const value=await request<ServiceOrder>(base+'/orders/'+order.id);if(live.current) setDetail(value);})}>查看订单 {order.id.slice(0,8)}</Button></View>)}
+    {detail && <View className="order-detail"><Text className="card-title">{detail.customerType==='member'?'会员':'散客'}服务单 · {detail.status==='completed'?'已结算':'未结算'}</Text><Text className="note">订单 {detail.id}</Text><Text className="body-text">主要服务人员：{detail.serviceStaff.name}</Text>{detail.items.map((item,index)=><View key={index} className="order-item"><Text>{item.name} · 版本 {item.serviceVersion}</Text><Text>¥{money(item.unitPriceFen)} × {item.quantity} = ¥{money(item.lineTotalFen)}</Text>{item.payableFen!==item.lineTotalFen && <Text>批准后分摊 ¥{money(item.payableFen)}</Text>}</View>)}<Text className="order-total">应付 ¥{money(detail.totalFen)}</Text><ApprovalPanel key={"approval-"+detail.id} order={detail} canApprove={store.role==="owner"} disabled={cashPending||storedPending||storedLocked} request={request} onPending={setApprovalPending} onDenied={onDenied} onChanged={next=>{setDetail(next);setOrders(old=>old.map(row=>row.id===next.id?next:row));}}/>{!detail.storedValueReceiptId&&<CashPanel key={detail.id} disabled={approvalPending||storedPending||storedLocked} order={detail} request={request} onPending={setCashPending} onDenied={onDenied} onSettled={completed=>{setDetail(completed);setOrders(old=>old.map(row=>row.id===completed.id?completed:row));setCashRefresh(old=>old+1);}}/>}{(detail.status==='draft'||detail.storedValueReceiptId)&&<StoredValuePanel key={"stored-"+detail.id} order={detail} disabled={approvalPending||cashPending} request={request} onDenied={onDenied} onPending={setStoredPending} onLocked={setStoredLocked} onChanged={next=>{setDetail(next);setOrders(old=>old.map(row=>row.id===next.id?next:row));if(next.storedValueReceiptId)setCashRefresh(n=>n+1);}}/>}<Button className="text-button" disabled={cashPending || approvalPending || storedPending} onClick={()=>setDetail(undefined)}>收起订单详情</Button></View>}
+    <Button className="text-button" disabled={busy || cashPending || approvalPending || storedPending} onClick={()=>run(refresh)}>刷新服务与订单</Button>
     {store.role==='owner' && <DailySummaryPanel storeId={store.id} request={request} refreshKey={cashRefresh} onDenied={onDenied}/>}
   </View>;
 }

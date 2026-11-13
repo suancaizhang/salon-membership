@@ -29,6 +29,7 @@ export class CashSettlement {
       const found=await tx.execute<{status:string;total_fen:string;pricing_version:number}>(sql`SELECT status,total_fen,pricing_version FROM orders WHERE store_id=${storeId} AND id=${orderId}`);
       const order=found.rows[0];
       if(!order) throw new BusinessError('ORDER_NOT_FOUND','订单不存在或不属于本店',404);
+      if((await tx.execute<{state:string}>(sql`SELECT salon_stored_plan_state(store_id,stored_value_plan_id) AS state FROM orders WHERE store_id=${storeId} AND id=${orderId}`)).rows[0]?.state==='pending')throw new BusinessError('STORED_PLAN_ACTIVE','请先取消待确认的储值单，再收取现金或登记外部款',409);
       if(order.status!=='draft') throw new BusinessError('ORDER_ALREADY_SETTLED','订单已结算，请查看原收款凭证，勿重复收款',409);
       if(order.pricing_version!==expectedPricingVersion) throw new BusinessError('ORDER_PRICE_CHANGED','订单应付已更新，请刷新后重新确认',409);
       if(input.amountFen!==order.total_fen) throw new BusinessError('CASH_AMOUNT_MISMATCH','确认的现金金额与订单应付不一致，请核对原订单',409);
@@ -56,6 +57,7 @@ export class CashSettlement {
       if(previous.rows[0]) {if(previous.rows[0].request_hash!==hash) throw new BusinessError('IDEMPOTENCY_CONFLICT','请求编号已用于不同的外部收款登记',409);return readReceipt(tx,storeId,previous.rows[0].id);}
       const found=await tx.execute<{status:string;total_fen:string;pricing_version:number}>(sql`SELECT status,total_fen,pricing_version FROM orders WHERE store_id=${storeId} AND id=${orderId}`);
       const order=found.rows[0];if(!order) throw new BusinessError('ORDER_NOT_FOUND','订单不存在或不属于本店',404);
+      if((await tx.execute<{state:string}>(sql`SELECT salon_stored_plan_state(store_id,stored_value_plan_id) AS state FROM orders WHERE store_id=${storeId} AND id=${orderId}`)).rows[0]?.state==='pending')throw new BusinessError('STORED_PLAN_ACTIVE','请先取消待确认的储值单，再收取现金或登记外部款',409);
       if(order.status!=='draft') throw new BusinessError('ORDER_ALREADY_SETTLED','订单已结算，请查看原凭证，勿重复登记',409);
       if(order.pricing_version!==input.expectedPricingVersion) throw new BusinessError('ORDER_PRICE_CHANGED','订单应付已更新，请刷新后重新确认',409);
       if(order.total_fen!==input.amountFen) throw new BusinessError('EXTERNAL_AMOUNT_MISMATCH','外部实收与订单应付不一致，请先核对或由店主批准改价',409);

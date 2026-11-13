@@ -1,0 +1,13 @@
+import {z} from 'zod';
+import type {ServiceOrderItem} from './index';
+import type {StoreSubject} from './purchases';
+export const prepareStoredValueInput=z.object({requestId:z.uuid(),memberId:z.uuid(),expectedPricingVersion:z.int().min(1),serviceOccurredAt:z.iso.datetime({offset:true})}).strict();
+export const lookupStoredValueInput=z.object({confirmationCode:z.string().regex(/^salon-value:[a-f0-9-]{36}:[a-f0-9-]{36}:[a-f0-9]{32}$/)}).strict();
+export const confirmStoredValueInput=lookupStoredValueInput.extend({requestId:z.uuid(),snapshotHash:z.string().regex(/^[a-f0-9]{64}$/),accepted:z.literal(true)}).strict();
+export type PrepareStoredValueInput=z.infer<typeof prepareStoredValueInput>;
+export type ConfirmStoredValueInput=z.infer<typeof confirmStoredValueInput>;
+export const cancelStoredValueInput=z.object({requestId:z.uuid(),reason:z.string().trim().min(4).max(500)}).strict();
+export interface StoredValueAllocation {lineNumber:number;lotId:string;offerName:string;startFen:string;endFen:string;principalFen:string;bonusFen:string}
+export interface StoredValueSnapshot {subject:StoreSubject;member:{id:string;name:string;number:string};order:{id:string;pricingVersion:number;totalFen:string;serviceOccurredAt:string;staffName:string;items:ServiceOrderItem[]};accountVersion:number;allocations:StoredValueAllocation[];principalFen:string;bonusFen:string}
+export interface StoredValuePlan {id:string;storeId:string;snapshotHash:string;snapshot:StoredValueSnapshot;createdAt:string;expiresAt:string;status:'pending'|'stale'|'expired'|'completed';confirmationCode?:string;receipt:{id:string;number:string;confirmedAt:string;principalFen:string;bonusFen:string;balancePrincipalFen:string;balanceBonusFen:string}|null}
+export interface StoredValueHistory {items:StoredValuePlan[];hasMore:boolean;limit:number}

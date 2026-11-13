@@ -19,6 +19,8 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
+    {key:'stored-principal',title:'储值本金扣减',amount:data.storedValue.principalFen,note:'按扣款登记日；不重复计现金收入'},
+    {key:'stored-bonus',title:'储值赠额扣减',amount:data.storedValue.bonusFen,note:'按扣款登记日；与本金分别记账'},
     {key:'topup-actual',title:'充值现金实收',amount:data.topups.amountFen,note:`${data.topups.count} 笔 · 按实际收现金日`},
     {key:'topup-booked',title:'充值现金记账',amount:data.topups.bookedAmountFen,note:'按系统记账日；不计服务消费'},
     {key:'principal-issued',title:'充值本金发放',amount:data.topups.principalIssuedFen,note:'当日发放变动，非当前剩余余额'},
@@ -35,7 +37,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   ];
   const groups = [
     { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'topup-booked', 'refund-booked', 'correction'] },
-    {title:'充值与权益发放',description:'本金与赠额分别记账；充值不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued']},
+    {title:'充值与权益发放',description:'本金与赠额分别记账；充值不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued','stored-principal','stored-bonus']},
     { title: '实际收退款与外部补录', description: '实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。', keys: ['external', 'refund', 'external-booked'] },
     { title: '服务消费', description: '按服务发生日统计，包含已完成免单，不等同于当日收款。', keys: ['service', 'waived'] },
   ];

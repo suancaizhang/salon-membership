@@ -6,14 +6,14 @@ import { json, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity, MemberRecovery, PurchaseAgreements, CashTopups } from '@salon/business';
+import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity, MemberRecovery, PurchaseAgreements, CashTopups, StoredValueConsumption } from '@salon/business';
 import { createStoreInput, createCaseInput, grantCaseInput, publishServiceInput, saveServiceStaffInput, createWalkInInput, settleCashInput, dailySummaryDay, approvePriceInput, completeWaiverInput, recordExternalInput, requestCashRefundInput, completeCashRefundInput } from '@salon/contracts';
 import type { Database } from '@salon/db';
 import { DevelopmentWechatLogin, RealWechatLogin } from './wechat';
 import { merchantDevelopmentInput as identityInput, type ApiMeta } from '@salon/contracts';
 import { createMemberInput, searchMembersInput, enterCustomerStoreInput, requestMemberClaimInput, decideMemberClaimInput } from '@salon/contracts';
 import { requestMemberRecoveryInput, decideMemberRecoveryInput, addRecoveryFieldNoteInput } from '@salon/contracts';
-import { reservePrepayInput, receiveTopupInput, cancelPrepayInput, publishSubjectInput, publishOfferInput, createPurchaseInput, confirmPurchaseInput, confirmOfflinePurchaseInput } from '@salon/contracts';
+import { cancelStoredValueInput, prepareStoredValueInput, confirmStoredValueInput, lookupStoredValueInput, reservePrepayInput, receiveTopupInput, cancelPrepayInput, publishSubjectInput, publishOfferInput, createPurchaseInput, confirmPurchaseInput, confirmOfflinePurchaseInput } from '@salon/contracts';
 
 export interface ApplicationOptions {
   db: Database;
@@ -71,8 +71,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T10' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T10', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T11' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T11', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -443,6 +443,30 @@ class CustomerBenefitsController {
  @Get('receipts/:id') receipt(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.topups.customerGet(merchantToken(r),uuid.parse(s),uuid.parse(id));}
 }
 
+@ApiTags('T11 储值消费')
+@Controller('api/merchant/stores/:storeId')
+class MerchantStoredValueController {
+ constructor(@Inject(StoredValueConsumption) private readonly value:StoredValueConsumption){}
+ @Post('orders/:id/stored-value-plans') @HttpCode(200) prepare(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.value.prepare(merchantToken(r),uuid.parse(s),uuid.parse(id),prepareStoredValueInput.parse(b));}
+ @Post('stored-value-plans/:id/cancellation') @HttpCode(200) cancel(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.value.cancel(merchantToken(r),uuid.parse(s),uuid.parse(id),cancelStoredValueInput.parse(b));}
+ @Get('stored-value-plans') list(@Req() r:Request,@Param('storeId') s:string){return this.value.list(merchantToken(r),uuid.parse(s));}
+ @Get('stored-value-plans/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.value.get(merchantToken(r),uuid.parse(s),uuid.parse(id));}
+}
+@Controller('api/merchant/owner/stores/:storeId/stored-value-plans')
+class OwnerStoredValueController {
+ constructor(@Inject(StoredValueConsumption) private readonly value:StoredValueConsumption,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() list(@Req() r:Request,@Param('storeId') s:string){return this.value.list(ownerToken(r,this.options),uuid.parse(s),true);}
+ @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.value.get(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),true);}
+}
+@Controller('api/customer/stores/:storeId/stored-value')
+class CustomerStoredValueController {
+ constructor(@Inject(StoredValueConsumption) private readonly value:StoredValueConsumption){}
+ @Post('lookup') @HttpCode(200) lookup(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){return this.value.lookup(merchantToken(r),uuid.parse(s),lookupStoredValueInput.parse(b));}
+ @Post('plans/:id/confirmation') @HttpCode(200) confirm(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.value.confirm(merchantToken(r),uuid.parse(s),uuid.parse(id),confirmStoredValueInput.parse(b));}
+ @Get('receipts') history(@Req() r:Request,@Param('storeId') s:string){return this.value.customerHistory(merchantToken(r),uuid.parse(s));}
+ @Get('receipts/:id') receipt(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.value.customerReceipt(merchantToken(r),uuid.parse(s),uuid.parse(id));}
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
   const wechat = options.mode === 'development' ? new DevelopmentWechatLogin() : new RealWechatLogin(options.wechatAppId!, options.wechatSecret!);
@@ -450,7 +474,7 @@ export async function createApplication(options: ApplicationOptions) {
   const customerWechat = options.mode === 'development' ? new DevelopmentWechatLogin('customer')
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
-  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController], providers: [
+  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
@@ -461,6 +485,7 @@ export async function createApplication(options: ApplicationOptions) {
     { provide: CashRefunds, useValue: new CashRefunds({ db: options.db, onboarding, now: options.now }) },
     { provide: MemberIdentity, useValue: new MemberIdentity({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
     { provide: MemberRecovery, useValue: new MemberRecovery({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
+    { provide: StoredValueConsumption, useValue: new StoredValueConsumption({db:options.db,onboarding,encryptionKey:options.encryptionKey,now:options.now}) },
     { provide: CashTopups, useValue: new CashTopups({db:options.db,onboarding,now:options.now}) },
     { provide: PurchaseAgreements, useValue: new PurchaseAgreements({db:options.db,onboarding,now:options.now}) },
   ] })
@@ -487,7 +512,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T10 与 W01 店主管理接口').setVersion('0.11.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T11 与 W01 店主管理接口').setVersion('0.12.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }
