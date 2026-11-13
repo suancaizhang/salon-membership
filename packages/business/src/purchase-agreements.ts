@@ -51,6 +51,8 @@ export class PurchaseAgreements {
     await this.audit(tx,actor,storeId,'purchase.created',id);return this.voucher(tx,await this.read(tx,storeId,id));
   },ownerWeb);}
   async getPurchase(token:string,storeId:string,id:string,ownerWeb=false){return this.merchant(token,storeId,false,async tx=>this.voucher(tx,await this.read(tx,storeId,id)),ownerWeb);}
+  /** Internal composition: caller must already own the authorized store transaction. */
+  async readInTransaction(tx:Transaction,storeId:string,id:string){return this.voucher(tx,await this.read(tx,storeId,id));}
   private async list(tx:Transaction,storeId:string):Promise<PurchaseList>{const rows=await tx.execute<PurchaseRow>(sql`SELECT * FROM purchase_orders WHERE store_id=${storeId} ORDER BY created_at DESC,id LIMIT 101`);return {items:await Promise.all(rows.rows.slice(0,100).map(p=>this.voucher(tx,p))),hasMore:rows.rows.length>100,limit:100};}
   async listPurchases(token:string,storeId:string,ownerWeb=false){return this.merchant(token,storeId,false,tx=>this.list(tx,storeId),ownerWeb);}
   async listCustomer(token:string,storeId:string){return this.customer(token,storeId,tx=>this.list(tx,storeId));}

@@ -19,7 +19,11 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
-    { key: 'cash', title: '现金实收', amount: data.cash.amountFen, note: `${data.cash.receiptCount} 笔 · 按记账日` },
+    {key:'topup-actual',title:'充值现金实收',amount:data.topups.amountFen,note:`${data.topups.count} 笔 · 按实际收现金日`},
+    {key:'topup-booked',title:'充值现金记账',amount:data.topups.bookedAmountFen,note:'按系统记账日；不计服务消费'},
+    {key:'principal-issued',title:'充值本金发放',amount:data.topups.principalIssuedFen,note:'当日发放变动，非当前剩余余额'},
+    {key:'bonus-issued',title:'充值赠额发放',amount:data.topups.bonusIssuedFen,note:'当日赠额变动，不是现金收入'},
+    { key: 'cash', title: '服务现金实收', amount: data.cash.amountFen, note: `${data.cash.receiptCount} 笔 · 按记账日` },
     { key: 'service', title: '服务消费', amount: data.service.amountFen, note: `${data.service.orderCount} 单 / ${data.service.quantity} 份 · 按服务发生日` },
     { key: 'external', title: '外部款实收', amount: data.external.amountFen, note: `${data.external.receiptCount} 笔 · 按实际收款日` },
     { key: 'external-booked', title: '外部款记账', amount: data.externalBooked.amountFen, note: `${data.externalBooked.receiptCount} 笔 · 按记账日` },
@@ -27,10 +31,11 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
     { key: 'refund', title: '现金退款', amount: data.refunds.amountFen, note: `${data.refunds.count} 笔 · 按实际退款日` },
     { key: 'refund-booked', title: '退款记账', amount: data.refundBooked.amountFen, note: `${data.refundBooked.count} 笔 · 按系统记账日` },
     { key: 'correction', title: '错误登记撤销', amount: data.corrections.amountFen, note: `${data.corrections.count} 笔 · 按记账日，无现金支出` },
-    { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '原现金实收 − 退款记账 − 错误登记撤销' },
+    { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '服务现金＋充值现金记账 − 退款记账 − 错误登记撤销' },
   ];
   const groups = [
-    { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'refund-booked', 'correction'] },
+    { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'topup-booked', 'refund-booked', 'correction'] },
+    {title:'充值与权益发放',description:'本金与赠额分别记账；充值不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued']},
     { title: '实际收退款与外部补录', description: '实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。', keys: ['external', 'refund', 'external-booked'] },
     { title: '服务消费', description: '按服务发生日统计，包含已完成免单，不等同于当日收款。', keys: ['service', 'waived'] },
   ];

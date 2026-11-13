@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export * from './purchases';
+export * from './topups';
 export {formatPurchaseVoucher} from './voucher.js';
 
 export const createStoreInput = z.object({
@@ -130,6 +131,7 @@ export interface CashRefundRequest {
 }
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
+  topups: {amountFen:string;count:number;bookedAmountFen:string;principalIssuedFen:string;bonusIssuedFen:string};
   storeId:string;businessDay:string;timeZone:'Asia/Shanghai';generatedAt:string;
   cash:{amountFen:string;receiptCount:number;source:'manual_confirmation';reconciliationStatus:'unreconciled'};
   service:{amountFen:string;orderCount:number;quantity:number};

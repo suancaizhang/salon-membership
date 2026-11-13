@@ -188,4 +188,5 @@ export { CashRefunds } from './cash-refunds';
 export { MemberIdentity } from './member-identity';
 export { MemberRecovery } from './member-recovery';
 export { PurchaseAgreements } from './purchase-agreements';
+export { CashTopups } from './cash-topups';
 

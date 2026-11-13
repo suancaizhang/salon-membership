@@ -22,6 +22,13 @@ export async function readDailySummary(tx: Transaction, storeId: string, day: st
           count(*) FILTER(WHERE kind='correction' AND booked_day=${day}::date)::int AS correction_count
         FROM cash_refunds WHERE store_id=${storeId} AND (occurred_day=${day}::date OR booked_day=${day}::date)`);
       const r=refundRows.rows[0];
+      const topups=(await tx.execute<{actual:string;count:number;booked:string;principal:string;bonus:string}>(sql`SELECT
+       COALESCE(sum(amount_fen) FILTER(WHERE received_day=${day}::date),0)::text AS actual,
+       count(*) FILTER(WHERE received_day=${day}::date)::int AS count,
+       COALESCE(sum(amount_fen) FILTER(WHERE booked_day=${day}::date),0)::text AS booked,
+       COALESCE(sum(principal_fen) FILTER(WHERE booked_day=${day}::date),0)::text AS principal,
+       COALESCE(sum(bonus_fen) FILTER(WHERE booked_day=${day}::date),0)::text AS bonus
+       FROM prepay_closures WHERE store_id=${storeId} AND kind='issued' AND (received_day=${day}::date OR booked_day=${day}::date)`)).rows[0];
       return {storeId,businessDay:day,timeZone:'Asia/Shanghai',generatedAt:now.toISOString(),cash:{amountFen:cash.rows[0].amount,receiptCount:cash.rows[0].count,source:'manual_confirmation',reconciliationStatus:'unreconciled'},service:{amountFen:services.rows[0].amount,orderCount:services.rows[0].count,quantity:quantities.rows[0].quantity},waived:{orderCount:waived.rows[0].count,originalAmountFen:waived.rows[0].amount},external:{amountFen:external.rows[0].amount,receiptCount:external.rows[0].count},externalBooked:{amountFen:externalBooked.rows[0].amount,receiptCount:externalBooked.rows[0].count},
-        refunds:{amountFen:r.actual,count:r.actual_count},refundBooked:{amountFen:r.booked,count:r.booked_count},corrections:{amountFen:r.correction,count:r.correction_count},cashNetFen:(BigInt(cash.rows[0].amount)-BigInt(r.booked)-BigInt(r.correction)).toString()};
+        topups:{amountFen:topups.actual,count:topups.count,bookedAmountFen:topups.booked,principalIssuedFen:topups.principal,bonusIssuedFen:topups.bonus},refunds:{amountFen:r.actual,count:r.actual_count},refundBooked:{amountFen:r.booked,count:r.booked_count},corrections:{amountFen:r.correction,count:r.correction_count},cashNetFen:(BigInt(cash.rows[0].amount)+BigInt(topups.booked)-BigInt(r.booked)-BigInt(r.correction)).toString()};
 }

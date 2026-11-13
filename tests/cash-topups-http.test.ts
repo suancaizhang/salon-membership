@@ -1,0 +1,34 @@
+import { afterAll,beforeAll,expect,it } from 'vitest';
+import {randomBytes,randomUUID} from 'node:crypto';
+import {Onboarding,MemberIdentity,ServiceOrders,StoreAccess} from '@salon/business';
+import {connectDatabase} from '@salon/db';
+import {createApplication} from '../apps/api/src/app';
+import {DevelopmentWechatLogin} from '../apps/api/src/wechat';
+import {provisionAdmin} from '../packages/business/src/provision-admin';
+let app:Awaited<ReturnType<typeof createApplication>>,connection:ReturnType<typeof connectDatabase>,base:string,storeId:string,memberId:string,serviceId:string,ownerCookie:string,cashierCookie:string,cashier:string,customer:string;
+const origin='http://127.0.0.1:5174';
+const req=(path:string,body?:unknown,headers:Record<string,string>={})=>fetch(base+'/api'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)});
+beforeAll(async()=>{
+ connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');const onboarding=new Onboarding({db:connection.db,encryptionKey,wechat:new DevelopmentWechatLogin(),customerWechat:new DevelopmentWechatLogin('customer')});await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!,'t10-http@test.local','t10-http-test-password');const admin=(await onboarding.loginAdmin('t10-http@test.local','t10-http-test-password')).token;
+ const store=await onboarding.createStore(admin,{requestId:randomUUID(),name:'套餐HTTP店',address:'西安市约定路18号',contactName:'店主',contactPhone:'13800000001'});storeId=store.id;const owner=(await onboarding.loginMerchant('t10-http-owner')).token;await onboarding.acceptOwnerInvitation(owner,(await onboarding.createOwnerInvitation(admin,storeId)).code);const access=new StoreAccess({db:connection.db,onboarding});cashier=(await onboarding.loginMerchant('t10-http-cashier')).token;await access.acceptCashier(cashier,(await access.inviteCashier(owner,storeId)).code);
+ const members=new MemberIdentity({db:connection.db,onboarding,encryptionKey});const member=await members.create(owner,storeId,{requestId:randomUUID(),displayName:'HTTP会员'});memberId=member.id;customer=(await onboarding.loginCustomer('t10-http-customer')).token;await members.enterStore(customer,{requestId:randomUUID(),storeId});const claim=await members.requestClaim(customer,storeId,{requestId:randomUUID(),memberNo:member.memberNo});await members.decideClaim(owner,storeId,claim.id,{requestId:randomUUID(),outcome:'approved',memberId,verificationCode:claim.verificationCode!,identityVerified:true,reason:'核对原会员凭证和本人申请'});
+ const orders=new ServiceOrders({db:connection.db,onboarding});serviceId=(await orders.publishService(owner,storeId,{requestId:randomUUID(),serviceId:randomUUID(),expectedVersion:0,name:'HTTP洗剪吹',priceFen:'5800',active:true})).id;
+ app=await createApplication({db:connection.db,encryptionKey,mode:'development',ownerOrigin:origin,adminOrigin:'http://127.0.0.1:5173'});await app.listen(0,'127.0.0.1');base=await app.getUrl();ownerCookie=(await req('/auth/merchant/development',{identity:'t10-http-owner'},{Origin:origin,'X-Merchant-Session':'cookie'})).headers.get('set-cookie')!;cashierCookie=(await req('/auth/merchant/development',{identity:'t10-http-cashier'},{Origin:origin,'X-Merchant-Session':'cookie'})).headers.get('set-cookie')!;
+});
+afterAll(async()=>{await app?.close();await connection?.pool.end();});
+it('现金预占和发放HTTP贯通：严格收妥声明、Owner Cookie/Origin、Bearer和顾客只读隔离',async()=>{
+ const root=`/merchant/owner/stores/${storeId}`,headers={Cookie:ownerCookie,Origin:origin},bearer={Authorization:`Bearer ${cashier}`},own={Authorization:`Bearer ${customer}`};
+ expect((await req(root+'/subject-versions',{requestId:randomUUID(),expectedVersion:0,legalName:'充值测试经营主体',registrationNo:'TEST-CZ-001',businessAddress:'西安市充值路18号'},headers)).status).toBe(200);
+ const offerId=randomUUID();expect((await req(root+'/offer-versions',{requestId:randomUUID(),offerId,expectedVersion:0,subjectVersion:1,name:'充500送100',kind:'stored_value',priceFen:'50000',bonusFen:'10000',totalUses:null,services:[{serviceId,serviceVersion:1}],refundRule:'退还原批次未消费本金并取消对应赠额',agreementText:'仅本店适用服务，无自动失效日期',active:true},headers)).status).toBe(200);
+ const p=await(await req(root+'/purchases',{requestId:randomUUID(),memberId,offerId,offerVersion:1},headers)).json();await req(root+`/purchases/${p.id}/offline-confirmation`,{requestId:randomUUID(),snapshotHash:p.snapshotHash,identityVerified:true,customerAccepted:true,evidence:'现场核验原会员卡及纸面条款，本人签字确认'},headers);
+ const input={requestId:randomUUID(),snapshotHash:p.snapshotHash},path=root+`/purchases/${p.id}/prepay-reservation`;
+ expect((await req(path,input,{Cookie:ownerCookie})).status).toBe(403);expect((await req(path,input,{Cookie:cashierCookie,Origin:origin})).status).toBe(404);expect((await req(path,input,{...headers,...bearer})).status).toBe(400);
+ const response=await req(path,input,headers);expect(response.status).toBe(200);const r=await response.json();expect(await(await req(path,input,headers)).json()).toEqual(r);
+ expect(await(await req(`/customer/stores/${storeId}/benefits`,undefined,own)).json()).toMatchObject({benefits:{principalFen:'0',reservedPrincipalFen:'50000',lots:[]}});
+ const cashPath=`/merchant/stores/${storeId}/prepay-reservations/${r.id}/cash-receipt`,cmd={requestId:randomUUID(),amountFen:'50000',cashReceived:true,receivedAt:new Date().toISOString()};
+ expect((await req(cashPath,{...cmd,cashReceived:false},bearer)).status).toBe(400);expect((await req(cashPath,{...cmd,bonusFen:'99999'},bearer)).status).toBe(400);expect((await req(cashPath,{...cmd,amountFen:'1'},bearer)).status).toBe(409);
+ const paid=await req(cashPath,cmd,bearer);expect(paid.status).toBe(200);const receipt=await paid.json();expect(receipt.status).toBe('issued');expect(await(await req(cashPath,cmd,bearer)).json()).toEqual(receipt);
+ expect(await(await req(`/customer/stores/${storeId}/benefits`,undefined,own)).json()).toMatchObject({benefits:{principalFen:'50000',bonusFen:'10000',reservedPrincipalFen:'0'}});
+ expect((await req(`/customer/stores/${storeId}/benefits/receipts/${receipt.result.id}`,undefined,own)).status).toBe(200);expect((await req(`/customer/stores/${storeId}/benefits`,cmd,own)).status).toBe(404);
+ const stranger=await(await req('/auth/customer/development',{identity:'t10-http-stranger'})).json();const foreign={Authorization:`Bearer ${stranger.token}`};expect(await(await req(`/customer/stores/${storeId}/benefits`,undefined,foreign)).json()).toEqual({benefits:null});expect((await req(`/customer/stores/${storeId}/benefits/receipts/${r.id}`,undefined,foreign)).status).toBe(404);
+});
