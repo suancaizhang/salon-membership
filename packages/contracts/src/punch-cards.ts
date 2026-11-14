@@ -6,5 +6,5 @@ export const confirmPunchCardOfflineInput=z.object({requestId:z.uuid(),snapshotH
 export const reversePunchCardInput=z.object({requestId:z.uuid(),noCashRefund:z.literal(true),evidence:z.string().trim().min(8).max(500),reason:z.string().trim().min(4).max(300)}).strict();
 export type ConfirmPunchCardOfflineInput=z.infer<typeof confirmPunchCardOfflineInput>;
 export type ReversePunchCardInput=z.infer<typeof reversePunchCardInput>;
-export interface PunchCard {id:string;memberId:string;memberName:string;memberNo:string;purchaseId:string;offerName:string;serviceId:string;serviceName:string;totalUses:number;remainingUses:number;principalFen:string;remainingPrincipalFen:string;issuedAt:string;receiptNumber:string}
+export interface PunchCard {availability:import('./card-returns').BenefitAvailability;returnCaseId:string|null;id:string;memberId:string;memberName:string;memberNo:string;purchaseId:string;offerName:string;serviceId:string;serviceName:string;totalUses:number;remainingUses:number;principalFen:string;remainingPrincipalFen:string;issuedAt:string;receiptNumber:string}
 export interface PunchCardList {items:PunchCard[];limit:number;hasMore:boolean}

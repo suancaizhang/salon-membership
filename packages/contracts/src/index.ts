@@ -4,6 +4,7 @@ export * from './topups';
 export * from './stored-value';
 export * from './punch-cards';
 export * from './benefit-refunds';
+export * from './card-returns';
 export {formatPurchaseVoucher} from './voucher.js';
 
 export const createStoreInput = z.object({
@@ -134,6 +135,7 @@ export interface CashRefundRequest {
 }
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
+  cardReturns:{amountFen:string;bookedAmountFen:string;count:number;closedCount:number;zeroCount:number;cancelledBonusFen:string;cancelledUses:number};
   punchCards:{cashAmountFen:string;issuedPrincipalFen:string;issuedUses:number;redeemedValueFen:string;redeemedUses:number;restoredValueFen:string;restoredUses:number};
   storedValue:{amountFen:string;principalFen:string;bonusFen:string;count:number;restoredValueFen:string;restoredPrincipalFen:string;restoredBonusFen:string};
   topups: {amountFen:string;count:number;bookedAmountFen:string;principalIssuedFen:string;bonusIssuedFen:string};

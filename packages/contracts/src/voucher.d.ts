@@ -7,3 +7,6 @@ export function formatTopupReceipt(r:PrepayReservation):string;
 export function formatPurchaseVoucher(purchase:PurchaseVoucher):string;
 
 export function formatBenefitRefund(value: import('./benefit-refunds').BenefitRefund): string;
+
+export function formatCardReturn(value: import('./card-returns').CardReturn): string;
+export function cardReturnStatusLabel(status: string): string;

@@ -6,14 +6,14 @@ import { json, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
-import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity, MemberRecovery, PurchaseAgreements, CashTopups, StoredValueConsumption, PunchCards, BenefitRefunds } from '@salon/business';
+import { BusinessError, Onboarding, StoreAccess, ServiceOrders, CashSettlement, OrderAdjustments, OwnerManagement, CashRefunds, MemberIdentity, MemberRecovery, PurchaseAgreements, CashTopups, StoredValueConsumption, PunchCards, BenefitRefunds, CardReturns } from '@salon/business';
 import { createStoreInput, createCaseInput, grantCaseInput, publishServiceInput, saveServiceStaffInput, createWalkInInput, settleCashInput, dailySummaryDay, approvePriceInput, completeWaiverInput, recordExternalInput, requestCashRefundInput, completeCashRefundInput } from '@salon/contracts';
 import type { Database } from '@salon/db';
 import { DevelopmentWechatLogin, RealWechatLogin } from './wechat';
 import { merchantDevelopmentInput as identityInput, type ApiMeta } from '@salon/contracts';
 import { createMemberInput, searchMembersInput, enterCustomerStoreInput, requestMemberClaimInput, decideMemberClaimInput } from '@salon/contracts';
 import { requestMemberRecoveryInput, decideMemberRecoveryInput, addRecoveryFieldNoteInput } from '@salon/contracts';
-import { createBenefitRefundInput, completeBenefitRefundInput, cancelBenefitRefundInput, preparePunchCardInput, confirmPunchCardOfflineInput, reversePunchCardInput, cancelStoredValueInput, prepareStoredValueInput, confirmStoredValueInput, lookupStoredValueInput, reservePrepayInput, receiveTopupInput, cancelPrepayInput, publishSubjectInput, publishOfferInput, createPurchaseInput, confirmPurchaseInput, confirmOfflinePurchaseInput } from '@salon/contracts';
+import { requestCardReturnInput, recordCardReturnInput, startCardReturnInput, reviewCardReturnInput, completeCardReturnInput, createBenefitRefundInput, completeBenefitRefundInput, cancelBenefitRefundInput, preparePunchCardInput, confirmPunchCardOfflineInput, reversePunchCardInput, cancelStoredValueInput, prepareStoredValueInput, confirmStoredValueInput, lookupStoredValueInput, reservePrepayInput, receiveTopupInput, cancelPrepayInput, publishSubjectInput, publishOfferInput, createPurchaseInput, confirmPurchaseInput, confirmOfflinePurchaseInput } from '@salon/contracts';
 
 export interface ApplicationOptions {
   db: Database;
@@ -71,8 +71,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T13' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T13', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T14' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T14', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -501,6 +501,25 @@ class CustomerBenefitRefundsController {
  constructor(@Inject(BenefitRefunds) private readonly refunds:BenefitRefunds){}
  @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.refunds.customerGet(merchantToken(r),uuid.parse(s),uuid.parse(id));}
 }
+@Controller('api/merchant/owner/stores/:storeId')
+class OwnerCardReturnsController {
+ constructor(@Inject(CardReturns) private readonly returns:CardReturns,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get('card-return-targets/:id') target(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.returns.target(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id));}
+ @Get('card-returns') list(@Req() r:Request,@Param('storeId') s:string){return this.returns.list(ownerToken(r,this.options),uuid.parse(s));}
+ @Get('card-returns/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.returns.get(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id));}
+ @Post('benefit-lots/:id/card-returns') @HttpCode(200) record(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.returns.record(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),recordCardReturnInput.parse(b));}
+ @Post('card-returns/:id/processing') @HttpCode(200) start(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.returns.start(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),startCardReturnInput.parse(b));}
+ @Post('card-returns/:id/review') @HttpCode(200) review(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.returns.review(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),reviewCardReturnInput.parse(b));}
+ @Post('card-returns/:id/completion') @HttpCode(200) complete(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.returns.complete(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),completeCardReturnInput.parse(b));}
+}
+@Controller('api/customer/stores/:storeId')
+class CustomerCardReturnsController {
+ constructor(@Inject(CardReturns) private readonly returns:CardReturns){}
+ @Get('card-returns') list(@Req() r:Request,@Param('storeId') s:string){return this.returns.list(merchantToken(r),uuid.parse(s),false);}
+ @Get('card-returns/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.returns.get(merchantToken(r),uuid.parse(s),uuid.parse(id),false);}
+ @Post('benefit-lots/:id/card-returns') @HttpCode(200) request(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.returns.request(merchantToken(r),uuid.parse(s),uuid.parse(id),requestCardReturnInput.parse(b));}
+ @Post('card-returns/:id/review') @HttpCode(200) review(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.returns.review(merchantToken(r),uuid.parse(s),uuid.parse(id),reviewCardReturnInput.parse(b),false);}
+}
 export async function createApplication(options: ApplicationOptions) {
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
   const wechat = options.mode === 'development' ? new DevelopmentWechatLogin() : new RealWechatLogin(options.wechatAppId!, options.wechatSecret!);
@@ -508,7 +527,7 @@ export async function createApplication(options: ApplicationOptions) {
   const customerWechat = options.mode === 'development' ? new DevelopmentWechatLogin('customer')
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
-  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController], providers: [
+  @Module({ controllers: [OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
@@ -519,6 +538,7 @@ export async function createApplication(options: ApplicationOptions) {
     { provide: CashRefunds, useValue: new CashRefunds({ db: options.db, onboarding, now: options.now }) },
     { provide: MemberIdentity, useValue: new MemberIdentity({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
     { provide: MemberRecovery, useValue: new MemberRecovery({ db: options.db, onboarding, encryptionKey: options.encryptionKey, now: options.now }) },
+    { provide: CardReturns, useValue: new CardReturns({db:options.db,onboarding}) },
     { provide: BenefitRefunds, useValue: new BenefitRefunds({db:options.db,onboarding}) },
     { provide: PunchCards, useValue: new PunchCards({db:options.db,onboarding,encryptionKey:options.encryptionKey,now:options.now}) },
     { provide: StoredValueConsumption, useValue: new StoredValueConsumption({db:options.db,onboarding,encryptionKey:options.encryptionKey,now:options.now}) },
@@ -548,7 +568,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T13 与 W01 店主管理接口').setVersion('0.14.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T14 与 W01 店主管理接口').setVersion('0.15.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }
