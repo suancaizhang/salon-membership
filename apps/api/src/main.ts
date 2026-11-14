@@ -1,3 +1,4 @@
+import {loadAlipay} from './alipay-config';
 import { config } from 'dotenv';
 import { connectDatabase } from '@salon/db';
 import { createApplication } from './app';
@@ -17,14 +18,14 @@ const connection = connectDatabase(env.DATABASE_URL);
 const role = await connection.pool.query('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname=current_user');
 if (role.rows[0].rolsuper || role.rows[0].rolbypassrls) throw new Error('API必须使用不绕过RLS的专用运行账号，禁止使用数据库管理员连接');
 const app = await createApplication({ db: connection.db, encryptionKey: env.DATA_ENCRYPTION_KEY, mode,
-  wechatPay,
+  wechatPay,alipay:env.ALIPAY_CONFIG_FILE?await loadAlipay(env.ALIPAY_CONFIG_FILE):undefined,
   simulationEnabled:env.PAYMENT_MODE==='simulation',
   ownerOrigin: env.OWNER_ORIGIN || 'http://127.0.0.1:5174',
   adminOrigin: env.ADMIN_ORIGIN || 'http://127.0.0.1:5173', wechatAppId: env.WECHAT_MERCHANT_APP_ID, wechatSecret: env.WECHAT_MERCHANT_APP_SECRET,
   customerAppId: env.WECHAT_CUSTOMER_APP_ID, customerSecret: env.WECHAT_CUSTOMER_APP_SECRET,
 });
 await app.listen(Number(env.PORT || 3100), host);
-console.log(`T16 API：http://${host}:${env.PORT || 3100}/api/docs；登录模式：${mode}`);
+console.log(`T17 API：http://${host}:${env.PORT || 3100}/api/docs；登录模式：${mode}`);
 let closing = false;
 const stop = async () => { if (closing) return; closing = true; await app.close(); await connection.pool.end(); process.exit(0); };
 process.once('SIGINT', () => void stop()); process.once('SIGTERM', () => void stop());

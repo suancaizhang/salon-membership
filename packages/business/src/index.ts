@@ -199,3 +199,5 @@ export {CardReturns} from './card-returns';
 
 export { Payments, SimulatedPaymentAdapter, assertSimulationEnabled, type PaymentAdapter } from './payments';
 export {WechatPay,type WechatPayOptions,type WechatPayProfile,type WechatPaymentContext} from './wechat-pay';
+
+export {AlipayPay,type AlipayOptions,type AlipayProfile,type AlipayContext} from './alipay-pay';

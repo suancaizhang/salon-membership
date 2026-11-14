@@ -1,8 +1,9 @@
+import type {AlipayPay} from '@salon/business';
 import 'reflect-metadata';
 import { Body, Catch, Controller, Get, HttpCode, Inject, Module, Param, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, HttpException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiBody, ApiTags, ApiCookieAuth, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { json, type NextFunction, type Request, type Response } from 'express';
+import { raw, json, type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { z, ZodError } from 'zod';
@@ -19,6 +20,7 @@ import { requestCardReturnInput, recordCardReturnInput, startCardReturnInput, re
 
 export interface ApplicationOptions {
   wechatPay?:WechatPay;
+  alipay?:AlipayPay;
   simulationEnabled?: boolean;
   db: Database;
   encryptionKey: string;
@@ -75,8 +77,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T16' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T16', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T17' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T17', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -555,6 +557,7 @@ class OwnerPaymentsController {
 @Controller('api/payments')
 class PaymentCallbacksController {
  constructor(@Inject(Payments) private readonly payments:Payments){}
+ @Post('alipay/callback') async alipay(@Req() r:Request,@Res() res:Response) {try {if(!r.is('application/x-www-form-urlencoded')||!Buffer.isBuffer(r.body))return res.status(400).type('text/plain').send('failure');await this.payments.alipayCallback(r.body);return res.status(200).type('text/plain').send('success');}catch(e){return res.status(e instanceof BusinessError?e.status:500).type('text/plain').send('failure');}}
  @Post('simulation/callback') @HttpCode(200) callback(@Req() r:Request & {rawBody?:Buffer}) {return this.payments.callback(r.rawBody||Buffer.alloc(0),String(r.headers['x-simulation-signature']||''));}
  @Post('wechat/callback') @HttpCode(204) async wechat(@Req() r:Request & {rawBody?:Buffer}) {const headers=new Headers();for(const key of ['wechatpay-serial','wechatpay-timestamp','wechatpay-nonce','wechatpay-signature'])if(typeof r.headers[key]==='string')headers.set(key,r.headers[key]);await this.payments.wechatCallback(r.rawBody||Buffer.alloc(0),headers);}
 }
@@ -575,7 +578,7 @@ export async function createApplication(options: ApplicationOptions) {
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   @Module({ controllers: [CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
-    { provide: Payments, useValue: new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay}) },
+    { provide: Payments, useValue: new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay}) },
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
     { provide: StoreAccess, useValue: new StoreAccess({ db: options.db, onboarding }) },
@@ -595,6 +598,7 @@ export async function createApplication(options: ApplicationOptions) {
   class ApplicationModule {}
   const app = await NestFactory.create(ApplicationModule, { logger: false, bodyParser: false });
   app.use(helmet({ contentSecurityPolicy: false }));
+  app.use('/api/payments/alipay/callback',raw({type:'application/x-www-form-urlencoded',limit:'1mb'}));
   app.use('/api/payments/wechat/callback',json({limit:'2mb',verify:(req,_res,buffer)=>{(req as Request & {rawBody?:Buffer}).rawBody=Buffer.from(buffer);}}));
   app.use(json({ limit: '16kb', verify: (req, _res, buffer) => { (req as Request & { rawBody?:Buffer }).rawBody=Buffer.from(buffer); } }));
   app.use(cookieParser());
@@ -616,7 +620,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T16 与 W01 店主管理接口').setVersion('0.17.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T17 与 W01 店主管理接口').setVersion('0.18.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

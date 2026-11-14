@@ -1,3 +1,4 @@
+import {AlipayProtocolFixture} from '../tests/alipay-pay-fixture';
 import setupDatabase from '../tests/global-setup';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -38,7 +39,10 @@ await onboarding.acceptOwnerInvitation(wechatOwner.token,(await onboarding.creat
 const protocolCustomer=await onboarding.loginCustomer('t16-browser-payer'),protocolActor=await onboarding.authenticate(protocolCustomer.token,'customer'),identityFixture=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});
 try{await identityFixture.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'wechat',$3,$4)",[randomUUID(),protocolActor.userId,wechatTestAppId,'t16-browser-openid']);}finally{await identityFixture.end();}
 await writeFile('.local/e2e-wechat.json',JSON.stringify({storeId:wechatStore.id,ownerIdentity:'t16-browser-owner',customerIdentity:'t16-browser-payer'}));
-const api = await createApplication({wechatPay:wechatFixture.gateway(wechatStore.id),simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
+const alipayFixture=new AlipayProtocolFixture(),alipayStore=await onboarding.createStore(adminToken,{requestId:randomUUID(),name:'支付宝协议浏览器测试店',address:'西安市协议验收路17号',contactName:'测试店主',contactPhone:'13800000001'}),alipayOwner=await onboarding.loginMerchant('t17-browser-owner');
+await onboarding.acceptOwnerInvitation(alipayOwner.token,(await onboarding.createOwnerInvitation(adminToken,alipayStore.id)).code);
+await writeFile('.local/e2e-alipay.json',JSON.stringify({storeId:alipayStore.id,ownerIdentity:'t17-browser-owner'}));
+const api = await createApplication({alipay:alipayFixture.gateway(alipayStore.id),wechatPay:wechatFixture.gateway(wechatStore.id),simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
 api.getHttpAdapter().post('/__test_wechat',async(req,res)=>{
  if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
  const {action,attemptId}=req.body||{};
@@ -46,6 +50,16 @@ api.getHttpAdapter().post('/__test_wechat',async(req,res)=>{
  else if(action==='lose-response'){wechatFixture.createBehavior='pending_timeout';wechatFixture.loseQueriesAfterCreate=true;}
  else if((action==='paid'||action==='paid-no-callback')&&typeof attemptId==='string'&&/^[0-9a-f-]{36}$/.test(attemptId)){
   const id=attemptId.replaceAll('-','');wechatFixture.succeed(id);if(action==='paid'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('Content-Type','application/json');const result=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});if(result.status!==204){res.status(500).json({error:'protocol callback rejected'});return;}}
+ }else{res.status(400).end();return;}
+ res.json({ok:true});
+});
+api.getHttpAdapter().post('/__test_alipay',async(req,res)=>{
+ if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
+ const {action,attemptId}=req.body||{};
+ if(action==='reset'){alipayFixture.unreachable=false;alipayFixture.badSignature=false;alipayFixture.closeUnknown=false;alipayFixture.createBehavior='pending';alipayFixture.loseQueriesAfterCreate=false;}
+ else if(action==='lose-response'){alipayFixture.createBehavior='pending_timeout';alipayFixture.loseQueriesAfterCreate=true;}
+ else if(action==='paid'&&typeof attemptId==='string'&&/^[0-9a-f-]{36}$/.test(attemptId)){
+  const id=attemptId.replaceAll('-','');alipayFixture.succeed(id);const r=await fetch('http://127.0.0.1:3110/api/payments/alipay/callback',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:alipayFixture.notification(id).toString()});if(r.status!==200||await r.text()!=='success'){res.status(500).json({error:'protocol callback rejected'});return;}
  }else{res.status(400).end();return;}
  res.json({ok:true});
 });

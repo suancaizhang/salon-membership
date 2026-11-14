@@ -2,9 +2,10 @@ import { z } from 'zod';
 export const paymentChannel = z.enum(['wechat','alipay']);
 export const paymentPurpose = z.enum(['service','stored_value','punch_card']);
 export const simulationScenario = z.enum(['pending','success','failure','timeout_after_success','unreachable','delayed_success','callback_before_response']);
-export const configurePaymentInput = z.object({requestId:z.uuid(),channel:paymentChannel,purpose:paymentPurpose,expectedVersion:z.int().min(0),status:z.enum(['disabled','simulation','wechat']),merchantReference:z.string().regex(/^(SIM|WX)-[A-Za-z0-9_-]{1,60}$/),reason:z.string().trim().min(5).max(300),scenario:simulationScenario,delayMs:z.int().min(0).max(60000),wechatVerified:z.literal(true).optional()}).strict().superRefine((v,ctx)=>{
+export const configurePaymentInput = z.object({requestId:z.uuid(),channel:paymentChannel,purpose:paymentPurpose,expectedVersion:z.int().min(0),status:z.enum(['disabled','simulation','wechat','alipay']),merchantReference:z.string().regex(/^(SIM|WX|ALI)-[A-Za-z0-9_-]{1,60}$/),reason:z.string().trim().min(5).max(300),scenario:simulationScenario,delayMs:z.int().min(0).max(60000),wechatVerified:z.literal(true).optional(),alipayVerified:z.literal(true).optional()}).strict().superRefine((v,ctx)=>{
  if(v.status==='wechat'&&(v.channel!=='wechat'||v.purpose!=='service'||!v.merchantReference.startsWith('WX-')||!v.wechatVerified))ctx.addIssue({code:'custom',message:'微信服务消费须核验门店准入和应用绑定',path:['status']});
  if(v.status==='simulation'&&!v.merchantReference.startsWith('SIM-'))ctx.addIssue({code:'custom',message:'模拟能力须使用独立标识',path:['merchantReference']});
+ if(v.status==='alipay'&&(v.channel!=='alipay'||v.purpose!=='service'||!v.merchantReference.startsWith('ALI-')||!v.alipayVerified))ctx.addIssue({code:'custom',message:'支付宝服务消费须核验签约、收款账号及应用授权',path:['status']});
 });
 export const createPaymentInput = z.object({requestId:z.uuid(),channel:paymentChannel,purpose:z.literal('service'),expectedPricingVersion:z.int().positive(),amountFen:z.string().regex(/^[1-9]\d{0,12}$/),serviceOccurredAt:z.iso.datetime()}).strict();
 export const paymentCommandInput=z.object({requestId:z.uuid()}).strict();
@@ -14,8 +15,8 @@ export type CreatePaymentInput=z.infer<typeof createPaymentInput>;
 export type SimulationEventInput=z.infer<typeof simulationEventInput>;
 export type PaymentChannel=z.infer<typeof paymentChannel>;
 export type SimulationScenario=z.infer<typeof simulationScenario>;
-export interface PaymentCapability {channel:PaymentChannel;purpose:z.infer<typeof paymentPurpose>;version:number;status:'disabled'|'simulation'|'wechat';merchantReference:string;reason:string;scenario:SimulationScenario;delayMs:number}
-export interface PaymentAttempt {id:string;storeId:string;orderId:string;channel:PaymentChannel;purpose:'service';mode:'simulation'|'wechat';amountFen:string;pricingVersion:number;merchantReference:string;capabilityVersion:number;state:'created'|'pending'|'unknown'|'failed'|'closed'|'succeeded'|'review';reviewReason:string|null;receiptId:string|null;providerTransactionId:string|null;applied:boolean;createdAt:string;serviceOccurredAt:string;paymentCode?:string;receivedAmountFen?:string|null;paidAt?:string|null}
+export interface PaymentCapability {channel:PaymentChannel;purpose:z.infer<typeof paymentPurpose>;version:number;status:'disabled'|'simulation'|'wechat'|'alipay';merchantReference:string;reason:string;scenario:SimulationScenario;delayMs:number}
+export interface PaymentAttempt {id:string;storeId:string;orderId:string;channel:PaymentChannel;purpose:'service';mode:'simulation'|'wechat'|'alipay';amountFen:string;pricingVersion:number;merchantReference:string;capabilityVersion:number;state:'created'|'pending'|'unknown'|'failed'|'closed'|'succeeded'|'review';reviewReason:string|null;receiptId:string|null;providerTransactionId:string|null;applied:boolean;createdAt:string;serviceOccurredAt:string;paymentCode?:string;receivedAmountFen?:string|null;paidAt?:string|null;qrCode?:string|null;qrExpiresAt?:string}
 export interface PaymentObservation {eventId:string;attemptId:string;channel:PaymentChannel;merchantReference:string;amountFen:string;currency:string;state:'pending'|'unknown'|'failed'|'closed'|'succeeded';providerTransactionId:string|null}
 export interface WechatBinding {spAppId:string;spMerchantId:string;subMerchantId:string}
 export interface WechatObservation extends PaymentObservation {mode:'wechat';wechat:WechatBinding & {outTradeNo:string;payerHash:string|null;tradeType:string};paidAt?:string;prepayId?:string;unstarted?:boolean;notCreated?:boolean;canClose?:boolean}
@@ -24,3 +25,5 @@ export const startCustomerPaymentInput=customerPaymentInput.extend({requestId:z.
 export interface WechatPaymentParameters {appId:string;timeStamp:string;nonceStr:string;package:string;signType:'RSA';paySign:string}
 export interface CustomerServicePayment {id:string;orderId:string;storeName:string;amountFen:string;state:PaymentAttempt['state'];reviewReason:string|null;providerTransactionId:string|null;items:{name:string;quantity:number}[];serviceStaffName:string;expiresAt:string;canPay:boolean;receivedAmountFen?:string|null}
 export interface CustomerPaymentStart {payment:CustomerServicePayment;parameters:WechatPaymentParameters|null}
+export interface AlipayBinding {appId:string;sellerId:string;authorizationHash:string}
+export interface AlipayObservation extends PaymentObservation {mode:'alipay';alipay:AlipayBinding & {outTradeNo:string};paidAt?:string;qrCode?:string;providerState?:string;notCreated?:boolean}

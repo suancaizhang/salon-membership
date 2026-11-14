@@ -1,0 +1,7 @@
+{
+  "appId": "REPLACE_ISV_APP_ID",
+  "privateKeyFile": "application-private-key.pem",
+  "alipayPublicKeyFiles": ["alipay-public-key.pem"],
+  "notifyUrl": "https://your-domain.example/api/payments/alipay/callback",
+  "profiles": [{"reference":"ALI-pilot","storeId":"REPLACE_STORE_UUID","sellerId":"REPLACE_SELLER_UID","appAuthTokenFile":"shop-app-auth-token.txt","previousAppAuthTokenFiles":[]}]
+}
