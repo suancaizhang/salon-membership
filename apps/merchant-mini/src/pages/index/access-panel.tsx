@@ -13,7 +13,7 @@ const requestId = () => 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, 
 const date = (value: string) => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
 const actionLabels: Record<string,string> = { 'order.price_approved': '店主批准订单应付', 'order.waiver_completed': '完成批准免单', 'external.received': '补录外部实收', 'cash.received': '确认现金实收', 'service.published': '发布服务版本', 'service_staff.saved': '保存服务人员', 'service_staff.disabled': '停用服务人员', 'order.walk_in_created': '创建散客服务单', 'store.selected': '进入门店', 'cashier.invitation_issued': '签发收银邀请', 'cashier.invitation_accepted': '领取收银邀请', 'staff.disabled': '停用员工', 'support.case_created': '建立客服案件', 'support.granted': '授权客服', 'support.revoked': '撤销客服授权', 'support.members_read': '客服查看指定会员', 'support.member_read': '客服查看会员详情', 'members.listed': '查看会员名单', 'store.created': '创建门店', 'owner.invitation_issued': '签发店主邀请', 'owner.invitation_accepted': '领取店主邀请' };
 
-Object.assign(actionLabels,{'payment.capability_configured':'配置渠道能力','payment.created':'发起渠道支付','payment.observed':'核实渠道支付结果','payment.observation_rejected':'记录渠道通知异常'});
+Object.assign(actionLabels,{'prepay.channel_issued':'渠道购卡收款并发放','prepay.channel_cancelled':'取消已关闭渠道预付','prepay.operating_changed':'变更新增预付经营控制','payment.capability_configured':'配置渠道能力','payment.created':'发起渠道支付','payment.observed':'核实渠道支付结果','payment.observation_rejected':'记录渠道通知异常'});
 export default function AccessPanel({ store, request, onDenied }: { store: SelectedStore; request: MerchantRequest; onDenied: () => void }) {
   const [staff, setStaff] = useState<StaffSummary[]>([]);
   const [cases, setCases] = useState<CaseSummary[]>([]);

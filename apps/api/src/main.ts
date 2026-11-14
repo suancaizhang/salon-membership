@@ -25,7 +25,7 @@ const app = await createApplication({ db: connection.db, encryptionKey: env.DATA
   customerAppId: env.WECHAT_CUSTOMER_APP_ID, customerSecret: env.WECHAT_CUSTOMER_APP_SECRET,
 });
 await app.listen(Number(env.PORT || 3100), host);
-console.log(`T17 API：http://${host}:${env.PORT || 3100}/api/docs；登录模式：${mode}`);
+console.log(`T18 API：http://${host}:${env.PORT || 3100}/api/docs；登录模式：${mode}`);
 let closing = false;
 const stop = async () => { if (closing) return; closing = true; await app.close(); await connection.pool.end(); process.exit(0); };
 process.once('SIGINT', () => void stop()); process.once('SIGTERM', () => void stop());

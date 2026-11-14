@@ -77,8 +77,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T17' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T17', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T18' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T18', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -537,6 +537,8 @@ class PlatformPaymentsController {
 @Controller('api/merchant/stores/:storeId')
 class MerchantPaymentsController {
  constructor(@Inject(Payments) private readonly payments:Payments){}
+ @Post('purchases/:id/payments') @HttpCode(200) purchase(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.payments.createPurchase(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+ @Post('prepay-reservations/:id/channel-cancellation') @HttpCode(200) cancelPurchase(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.payments.cancelPurchase(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
  @Get('payment-capabilities') capabilities(@Req() r:Request,@Param('storeId') s:string){return this.payments.capabilities(merchantToken(r),uuid.parse(s));}
  @Get('payments') list(@Req() r:Request,@Param('storeId') s:string){return this.payments.list(merchantToken(r),uuid.parse(s));}
  @Get('payments/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.payments.get(merchantToken(r),uuid.parse(s),uuid.parse(id));}
@@ -546,6 +548,10 @@ class MerchantPaymentsController {
 @Controller('api/merchant/owner/stores/:storeId')
 class OwnerPaymentsController {
  constructor(@Inject(Payments) private readonly payments:Payments,@Inject(OPTIONS) private readonly options:ApplicationOptions,@Inject(ServiceOrders) private readonly orders:ServiceOrders){}
+ @Get('prepay-operating-state') operating(@Req() r:Request,@Param('storeId') s:string){return this.payments.operatingState(ownerToken(r,this.options),uuid.parse(s),true);}
+ @Post('prepay-operating-state') @HttpCode(200) configureOperating(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.payments.configureOperating(ownerToken(r,this.options),uuid.parse(s),b);}
+ @Post('purchases/:id/payments') @HttpCode(200) purchase(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.payments.createPurchase(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
+ @Post('prepay-reservations/:id/channel-cancellation') @HttpCode(200) cancelPurchase(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.payments.cancelPurchase(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
  @Get('orders') ordersList(@Req() r:Request,@Param('storeId') s:string){return this.orders.listOrders(ownerToken(r,this.options),uuid.parse(s),true);}
  @Get('orders/:id') order(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.orders.getOrder(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),true);}
  @Get('payment-capabilities') capabilities(@Req() r:Request,@Param('storeId') s:string){return this.payments.capabilities(ownerToken(r,this.options),uuid.parse(s),false,true);}
@@ -620,7 +626,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T17 与 W01 店主管理接口').setVersion('0.18.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T18 与 W01 店主管理接口').setVersion('0.19.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

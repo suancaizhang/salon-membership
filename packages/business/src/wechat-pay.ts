@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {PaymentAttempt,WechatBinding,WechatObservation,WechatPaymentParameters} from '@salon/contracts';
 import {BusinessError} from './index';
 
-export interface WechatPayProfile {reference:string;storeId:string;subMerchantId:string}
+export interface WechatPayProfile {reference:string;storeId:string;subMerchantId:string;prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface WechatPayOptions {appId:string;merchantId:string;certificateSerial:string;privateKey:string;apiV3Key:string;verificationKeys:Record<string,string>;notifyUrl:string;profiles:WechatPayProfile[];request?:typeof fetch;now?:()=>Date}
 export interface WechatPaymentContext {attempt:PaymentAttempt;binding:WechatBinding;payerOpenid:string|null;prepayId:string|null;expiresAt:string;description:string}
 const bindingSchema=z.object({sp_appid:z.string().min(1),sp_mchid:z.string().min(1),sub_mchid:z.string().min(1),out_trade_no:z.string().regex(/^[a-f0-9]{32}$/),trade_type:z.string().min(1),trade_state:z.enum(['SUCCESS','REFUND','NOTPAY','CLOSED','REVOKED','USERPAYING','PAYERROR']),transaction_id:z.string().min(1).max(64).optional(),success_time:z.iso.datetime({offset:true}).optional(),amount:z.object({total:z.number().int().nonnegative().max(9999999999999).optional(),currency:z.string().min(1).max(16).optional()}).optional(),payer:z.object({sp_openid:z.string().min(1)}).optional()});
@@ -19,9 +19,9 @@ export class WechatPay {
   if(this.privateKey.asymmetricKeyType!=='rsa'||(this.privateKey.asymmetricKeyDetails?.modulusLength||0)<2048||!this.publicKeys.size||[...this.publicKeys.values()].some(k=>k.asymmetricKeyType!=='rsa'||(k.asymmetricKeyDetails?.modulusLength||0)<2048))throw new Error('微信支付须配置RSA2048签名及固定验签公钥');
   const refs=new Set<string>(),shops=new Set<string>();for(const p of options.profiles){if(!/^WX-[A-Za-z0-9_-]{1,60}$/.test(p.reference)||!z.uuid().safeParse(p.storeId).success||!/^\d{8,20}$/.test(p.subMerchantId)||refs.has(p.reference)||shops.has(p.subMerchantId))throw new Error('微信门店商户绑定重复或无效');refs.add(p.reference);shops.add(p.subMerchantId);}
  }
- binding(reference:string,storeId:string):WechatBinding {
+ binding(reference:string,storeId:string,purpose:'service'|'stored_value'|'punch_card'='service'):WechatBinding {
   const p=this.options.profiles.find(p=>p.reference===reference&&p.storeId===storeId);if(!p)throw new BusinessError('WECHAT_MERCHANT_UNAVAILABLE','尚未配置此门店的微信服务消费商户绑定',409);
-  return {spAppId:this.options.appId,spMerchantId:this.options.merchantId,subMerchantId:p.subMerchantId};
+  if(purpose!=='service'&&!p.prepayPurposes?.includes(purpose))throw new BusinessError('CHANNEL_PREPAY_NOT_APPROVED','本店该渠道尚无此类预付业务准入配置',409);return {spAppId:this.options.appId,spMerchantId:this.options.merchantId,subMerchantId:p.subMerchantId};
  }
  private now(){return this.options.now?.()||new Date();}
  private nonce(){return randomBytes(16).toString('hex');}

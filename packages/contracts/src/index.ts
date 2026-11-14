@@ -136,6 +136,7 @@ export interface CashRefundRequest {
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
   alipayPayments?:{amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;pendingCount:number};
+  channelPrepayments?:{channel:'wechat'|'alipay';purpose:'stored_value'|'punch_card';amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;issuedPrincipalFen:string;issuedBonusFen:string;issuedUses:number;pendingCount:number}[];
   wechatPayments?:{amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;pendingCount:number};
   simulatedPayments?:{amountFen:string;count:number;unappliedAmountFen:string;pendingCount:number};
   cardReturns:{amountFen:string;bookedAmountFen:string;count:number;closedCount:number;zeroCount:number;cancelledBonusFen:string;cancelledUses:number};

@@ -2,7 +2,7 @@ import {createHash,createPrivateKey,createPublicKey,sign,verify,type KeyObject} 
 import {z} from 'zod';
 import type {AlipayBinding,AlipayObservation,PaymentAttempt} from '@salon/contracts';
 import {BusinessError} from './index';
-export interface AlipayProfile {reference:string;storeId:string;sellerId:string;appAuthToken:string;previousAppAuthTokens?:string[]}
+export interface AlipayProfile {reference:string;storeId:string;sellerId:string;appAuthToken:string;previousAppAuthTokens?:string[];prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface AlipayOptions {appId:string;privateKey:string;alipayPublicKeys:string[];notifyUrl:string;profiles:AlipayProfile[];request?:typeof fetch;now?:()=>Date}
 export interface AlipayContext {attempt:PaymentAttempt;binding:AlipayBinding;expiresAt:string;subject:string;canPrepare:boolean;qrCode:string|null}
 const sha=(s:string)=>createHash('sha256').update(s).digest('hex');
@@ -27,7 +27,7 @@ export class AlipayPay {
   const callback=new URL(options.notifyUrl);if(!/^\d{16,32}$/.test(options.appId)||callback.protocol!=='https:'||callback.username||callback.password||callback.search||callback.hash||this.key.asymmetricKeyType!=='rsa'||(this.key.asymmetricKeyDetails?.modulusLength||0)<2048||!this.publicKeys.length||this.publicKeys.some(k=>k.asymmetricKeyType!=='rsa'||(k.asymmetricKeyDetails?.modulusLength||0)<2048))throw new Error('支付宝须配置RSA2公钥模式、应用及HTTPS回调');
   const refs=new Set<string>(),sellers=new Set<string>();for(const p of options.profiles){if(!/^ALI-[A-Za-z0-9_-]{1,60}$/.test(p.reference)||!z.uuid().safeParse(p.storeId).success||!/^\d{16,28}$/.test(p.sellerId)||!p.appAuthToken||[p.appAuthToken,...p.previousAppAuthTokens||[]].some(t=>!t||t.length>512||/[\r\n]/.test(t))||refs.has(p.reference)||sellers.has(p.sellerId))throw new Error('支付宝门店收款账号或授权配置无效');refs.add(p.reference);sellers.add(p.sellerId);}
  }
- binding(reference:string,storeId:string):AlipayBinding {const p=this.options.profiles.find(p=>p.reference===reference&&p.storeId===storeId);if(!p)throw new BusinessError('ALIPAY_MERCHANT_UNAVAILABLE','未配置本店的支付宝收款账号及应用授权',409);return {appId:this.options.appId,sellerId:p.sellerId,authorizationHash:sha(p.appAuthToken)};}
+ binding(reference:string,storeId:string,purpose:'service'|'stored_value'|'punch_card'='service'):AlipayBinding {const p=this.options.profiles.find(p=>p.reference===reference&&p.storeId===storeId);if(!p)throw new BusinessError('ALIPAY_MERCHANT_UNAVAILABLE','未配置本店的支付宝收款账号及应用授权',409);if(purpose!=='service'&&!p.prepayPurposes?.includes(purpose))throw new BusinessError('CHANNEL_PREPAY_NOT_APPROVED','本店该渠道尚无此类预付业务准入配置',409);return {appId:this.options.appId,sellerId:p.sellerId,authorizationHash:sha(p.appAuthToken)};}
  private token(ctx:AlipayContext){const p=this.options.profiles.find(p=>p.reference===ctx.attempt.merchantReference&&p.storeId===ctx.attempt.storeId),token=p&&[p.appAuthToken,...p.previousAppAuthTokens||[]].find(t=>sha(t)===ctx.binding.authorizationHash);if(!p||!token||ctx.binding.appId!==this.options.appId||ctx.binding.sellerId!==p.sellerId)throw new BusinessError('ALIPAY_BINDING_CHANGED','原支付宝应用或商家授权材料不可用，请核实原笔',503);return token;}
  private now(){return this.options.now?.()||new Date();}
  private verified(text:string,signature:string){return this.publicKeys.some(k=>verify('RSA-SHA256',Buffer.from(text),k,Buffer.from(signature,'base64')));}

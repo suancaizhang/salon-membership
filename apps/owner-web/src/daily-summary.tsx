@@ -19,6 +19,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
+    ...(data.channelPrepayments||[]).map(v=>({key:'prepay-'+v.channel+'-'+v.purpose,title:(v.channel==='wechat'?'微信':'支付宝')+(v.purpose==='stored_value'?'充值':'次卡购买'),amount:v.amountFen,note:`${v.count}笔，渠道成功日；记账${money(v.bookedAmountFen)}；未发放款${money(v.unappliedAmountFen)}；发本金${money(v.issuedPrincipalFen)}、赠额${money(v.issuedBonusFen)}、次数${v.issuedUses}；当前待核实${v.pendingCount}笔，不计现金或服务消费`})),
     ...(data.wechatPayments?[{key:'wechat-actual',title:'微信服务确认已收',amount:data.wechatPayments.amountFen,note:`${data.wechatPayments.count}笔，按渠道成功日，尚未对账`},{key:'wechat-booked',title:'微信收款记账',amount:data.wechatPayments.bookedAmountFen,note:`未应用款${money(data.wechatPayments.unappliedAmountFen)}，当前待核实${data.wechatPayments.pendingCount}笔，不计现金净额`}]:[]),
     ...(data.alipayPayments?[{key:'alipay-actual',title:'支付宝服务确认已收',amount:data.alipayPayments.amountFen,note:`${data.alipayPayments.count}笔，按渠道成功日，尚未对账`},{key:'alipay-booked',title:'支付宝收款记账',amount:data.alipayPayments.bookedAmountFen,note:`未应用款${money(data.alipayPayments.unappliedAmountFen)}，当前待核实${data.alipayPayments.pendingCount}笔，不计现金净额`}]:[]),
     ...(data.simulatedPayments?[{key:'simulated',title:'模拟支付验收',amount:data.simulatedPayments.amountFen,note:`${data.simulatedPayments.count}笔，不计实际收款或正式服务日结；未应用款${money(data.simulatedPayments.unappliedAmountFen)}，当前待核实${data.simulatedPayments.pendingCount}笔`}]:[]),
@@ -47,13 +48,14 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
     { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '服务现金＋预付现金记账 − 服务退款记账 − 退卡现金记账 − 错误登记撤销' },
   ];
   const groups = [
+    ...(data.channelPrepayments?[{title:'渠道充值与次卡购买',description:'充值及次卡预付按渠道单列，成功收款与权益发放分开核实，不计现金或服务消费。',keys:data.channelPrepayments.map(v=>'prepay-'+v.channel+'-'+v.purpose)}]:[]),
     ...(data.wechatPayments?[{title:'微信服务收款',description:'渠道确认与记账日分别展示，尚未与账单核对，不与现金或模拟款混合。',keys:['wechat-actual','wechat-booked']}]:[]),
     ...(data.alipayPayments?[{title:'支付宝服务收款',description:'渠道确认与记账日分别展示，尚未与账单核对，不与现金或模拟款混合。',keys:['alipay-actual','alipay-booked']}]:[]),
     ...(data.simulatedPayments?[{title:'模拟验收（独立）',description:'仅用于本地测试，不计实际收款和正式服务消费。',keys:['simulated']}]:[]),
     {title:'指定权益退卡',description:'现金按实际退款日与记账日分别展示；赠额、次数注销不算现金支出，原服务消费保留。',keys:['card-return-actual','card-return-gift']},
     { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'topup-booked', 'refund-booked','card-return-booked', 'correction'] },
     {title:'充值与权益发放',description:'本金含储值和次卡，赠额分开记账；预付不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued','stored-principal','stored-bonus','stored-restored-principal','stored-restored-bonus']},
-    {title:'次卡发放、核销与恢复',description:'按登记日展示次数及原购买实付价值；购卡现金已计入预付现金，不重复相加。原服务单保留，撤销在发生日单列。',keys:['punch-issued','punch-redeemed','punch-restored']},
+    {title:'次卡发放、核销与恢复',description:'按登记日展示次数及原购买实付价值；现金购卡计入预付现金，渠道购卡另列，均不重复相加。原服务单保留，撤销在发生日单列。',keys:['punch-issued','punch-redeemed','punch-restored']},
     { title: '实际收退款与外部补录', description: '实际发生日与系统记账日可能不同，同一笔款的两种口径不能相加。', keys: ['external', 'refund', 'external-booked'] },
     { title: '服务消费', description: '按服务发生日统计，包含已完成免单，不等同于当日收款。', keys: ['service', 'waived'] },
   ];

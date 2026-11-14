@@ -2,7 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
 import {z} from 'zod';
 import {WechatPay} from '@salon/business';
-const configSchema=z.object({appId:z.string(),merchantId:z.string(),certificateSerial:z.string(),privateKeyFile:z.string().min(1),apiV3KeyFile:z.string().min(1),verificationKeyFiles:z.record(z.string(),z.string().min(1)),notifyUrl:z.url(),profiles:z.array(z.object({reference:z.string(),storeId:z.uuid(),subMerchantId:z.string()}).strict())}).strict();
+const configSchema=z.object({appId:z.string(),merchantId:z.string(),certificateSerial:z.string(),privateKeyFile:z.string().min(1),apiV3KeyFile:z.string().min(1),verificationKeyFiles:z.record(z.string(),z.string().min(1)),notifyUrl:z.url(),profiles:z.array(z.object({prepayPurposes:z.array(z.enum(['stored_value','punch_card'])).optional(),reference:z.string(),storeId:z.uuid(),subMerchantId:z.string()}).strict())}).strict();
 export async function loadWechatPay(path:string,customerAppId:string|undefined) {
  try{
   const source=configSchema.parse(JSON.parse(await readFile(path,'utf8'))),base=dirname(resolve(path));

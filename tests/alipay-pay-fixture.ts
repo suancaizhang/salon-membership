@@ -5,7 +5,8 @@ import {AlipayPay,type AlipayOptions} from '@salon/business';
 function protocolMessage(params:Record<string,string>,notification=false){const fields:string[]=[];for(const key of Object.keys(params).sort()){if(key==='sign'||notification&&key==='sign_type'||!params[key])continue;fields.push(key+'='+params[key]);}return fields.join('&');}
 const merchant=generateKeyPairSync('rsa',{modulusLength:2048}),platform=generateKeyPairSync('rsa',{modulusLength:2048});
 export class AlipayProtocolFixture {
- readonly appId='2026000000000017';readonly sellerId='2088000000000017';readonly token='test-'+randomBytes(20).toString('hex');
+ readonly appId='2026000000000017';readonly sellerId:string;readonly token='test-'+randomBytes(20).toString('hex');
+ constructor(sellerId='2088000000000017'){this.sellerId=sellerId;}
  readonly requests:{method:string;params:Record<string,string>;biz:Record<string,unknown>}[]=[];
  readonly orders=new Map<string,Record<string,unknown>>();
  createBehavior:'pending'|'paid_timeout'|'pending_timeout'|'callback_first'='pending';
