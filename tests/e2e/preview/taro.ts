@@ -15,6 +15,11 @@ export default {
   async setClipboardData({data}:{data:string}) { await navigator.clipboard.writeText(data); },
   async scanCode() { throw new Error('Native camera requires device verification'); },
   async login() { throw new Error('Real WeChat login requires device verification'); },
+  async requestPayment() {
+    // Protocol UI harness only: native return never changes provider state.
+    if(sessionStorage.getItem('t16-native-result')==='cancel')throw new Error('requestPayment:fail cancel');
+    return {errMsg:'requestPayment:ok'};
+  },
   createCanvasContext(id:string) {
     const ctx=(document.getElementById(id) as HTMLCanvasElement).getContext('2d')!;
     return {setFillStyle(color:string){ctx.fillStyle=color;},fillRect:(x:number,y:number,w:number,h:number)=>ctx.fillRect(x,y,w,h),draw(){}};

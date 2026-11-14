@@ -1,0 +1,10 @@
+{
+  "appId": "wx_REPLACE_WITH_CUSTOMER_APPID",
+  "merchantId": "REPLACE_SERVICE_PROVIDER_MCHID",
+  "certificateSerial": "REPLACE_MERCHANT_CERTIFICATE_SERIAL",
+  "privateKeyFile": "merchant-private-key.pem",
+  "apiV3KeyFile": "api-v3-key.txt",
+  "verificationKeyFiles": {"PUB_KEY_ID_REPLACE": "wechatpay-public-key.pem"},
+  "notifyUrl": "https://your-domain.example/api/payments/wechat/callback",
+  "profiles": [{"reference": "WX-pilot", "storeId": "REPLACE_STORE_UUID", "subMerchantId": "REPLACE_SUB_MCHID"}]
+}

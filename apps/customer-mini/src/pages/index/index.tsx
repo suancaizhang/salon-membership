@@ -1,3 +1,4 @@
+import ServicePayment from './service-payment';
 import { useRef, useState } from 'react';
 import { Button, Input, Text, View } from '@tarojs/components';
 import Taro, { useLoad } from '@tarojs/taro';
@@ -10,6 +11,7 @@ import StoredValue from './stored-value';
 const tokenKey='salon.customer.session';
 function storeIdFrom(value: string): string { const id=value.trim().replace(/^salon-store:/,'');if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new Error('请扫描门店信息码或填写完整门店编号');return id; }
 export default function CustomerHome() {
+  const [paymentLaunch,setPaymentLaunch]=useState('');
   const [token,setToken]=useState('');const [identity,setIdentity]=useState('customer-a');const [entry,setEntry]=useState('');const [context,setContext]=useState<CustomerContext>();const [selected,setSelected]=useState<string>();const [error,setError]=useState('');const [busy,setBusy]=useState(false);
   const session=useRef('');const epoch=useRef(0);const launch=useRef('');
   const [balanceRefresh,setBalanceRefresh]=useState(0);const [memberRefresh,setMemberRefresh]=useState(0);const refreshMembership=()=>setMemberRefresh(value=>value+1);
@@ -28,6 +30,7 @@ export default function CustomerHome() {
     const value=await request<CustomerContext>('/customer/context','GET',undefined,credential);if(current===epoch.current){setContext(value);setSelected(value.currentStoreId || undefined);}
   }
   useLoad((options={})=>{
+    if(options.paymentCode)setPaymentLaunch(decodeURIComponent(options.paymentCode));
     try{launch.current=options.storeId || (options.scene?decodeURIComponent(options.scene):'');if(launch.current)setEntry(storeIdFrom(launch.current));}catch(err){setError((err as Error).message);launch.current='';}
     const saved:SessionResult|undefined=Taro.getStorageSync(tokenKey);if(saved?.token && new Date(saved.expiresAt).getTime()>Date.now()){
       session.current=saved.token;setToken(saved.token);const current=++epoch.current;setBusy(true);void restore(saved.token,current).catch(err=>{if(current===epoch.current)setError(err.message);}).finally(()=>{if(current===epoch.current)setBusy(false);});
@@ -45,6 +48,6 @@ export default function CustomerHome() {
     {!token?<View className="card"><Text className="card-title">顾客登录</Text>{DEV_LOGIN && <Input value={identity} onInput={e=>setIdentity(e.detail.value)} placeholder="顾客开发身份" maxlength={40}/>}<Button disabled={busy} onClick={login}>{DEV_LOGIN?'顾客开发登录':'顾客微信登录'}</Button></View>:<>
       <View className="card"><Text className="card-title">进入门店</Text><Input value={entry} onInput={e=>setEntry(e.detail.value)} placeholder="门店编号或 salon-store 信息码" maxlength={100}/><View className="actions"><Button disabled={busy} onClick={()=>select(entry)}>进入这家门店</Button><Button disabled={busy} onClick={scan}>扫描门店信息码</Button></View><Text className="note">信息码用于选择门店，不是支付码。</Text></View>
       {context && <View className="card"><Text className="first-source">首次来源：{first?.name || context.firstStoreId || '尚未进入门店'}</Text><Text className="note">首次来源不限制在其他店建会员；不同门店各自核验。</Text><Text className="card-title">我到访过的门店</Text>{context.stores.map(s=><Button key={s.id} disabled={busy} onClick={()=>select(s.id)}>进入 {s.name}</Button>)}{context.hasMore && <Text>仅显示最近100家，其他门店可重新扫码进入。</Text>}</View>}
-      {selected && <><Membership key={token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/><Purchases key={'purchases-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh}/><StoredValue key={'stored-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onConsumed={()=>setBalanceRefresh(n=>n+1)} onInvalidated={refreshMembership}/><Benefits key={'benefits-'+token+selected} storeId={selected} refreshKey={memberRefresh+balanceRefresh} request={request}/><Recovery key={'recovery-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/></>}<Button onClick={logout}>顾客退出登录</Button>
+      <ServicePayment key={'service-payment-'+token} request={request} initialCode={paymentLaunch}/>{selected && <><Membership key={token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/><Purchases key={'purchases-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh}/><StoredValue key={'stored-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onConsumed={()=>setBalanceRefresh(n=>n+1)} onInvalidated={refreshMembership}/><Benefits key={'benefits-'+token+selected} storeId={selected} refreshKey={memberRefresh+balanceRefresh} request={request}/><Recovery key={'recovery-'+token+selected} storeId={selected} request={request} refreshKey={memberRefresh} onRefresh={refreshMembership}/></>}<Button onClick={logout}>顾客退出登录</Button>
     </>}<Text className="footer">开发验收版本 · 储值消费须本人确认 · 暂不开放自助充值及补款</Text></View>;
 }

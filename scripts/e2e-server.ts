@@ -11,6 +11,7 @@ import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { ownerProxyPath } from '../apps/owner-web/vite.config';
 import { seedOwnerReports } from '../tests/e2e/owner-fixtures';
+import {WechatProtocolFixture,wechatTestAppId} from '../tests/wechat-pay-fixture';
 
 const stopDatabase = await setupDatabase();
 const shutdownToken = randomBytes(32).toString('hex');
@@ -19,7 +20,7 @@ await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!, 'e2e@test.local', 'e2
 await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!, 'support-e2e@test.local', 'support-e2e-password-only', 'support');
 const connection = connectDatabase(process.env.TEST_DATABASE_URL!);
 const encryptionKey = randomBytes(32).toString('hex');
-const onboarding = new Onboarding({ db: connection.db, encryptionKey, wechat: new DevelopmentWechatLogin() });
+const onboarding = new Onboarding({ db: connection.db, encryptionKey, wechat: new DevelopmentWechatLogin(),customerWechat:new DevelopmentWechatLogin('customer') });
 const adminToken = (await onboarding.loginAdmin('e2e@test.local', 'e2e-password-for-tests-only')).token;
 await seedOwnerReports(connection.db, onboarding, adminToken);
 const demoStore = await onboarding.createStore(adminToken, { requestId: randomUUID(), name: '权限验收店', address: '西安市验收路18号', contactName: '测试店主', contactPhone: '13800000009' });
@@ -30,7 +31,24 @@ await onboarding.acceptOwnerInvitation(owner.token, (await onboarding.createOwne
 const fixtures = new Pool({ connectionString: process.env.TEST_ADMIN_DATABASE_URL! });
 await fixtures.query('INSERT INTO members(id,store_id,display_name) VALUES($1,$2,$3),($4,$2,$5)', [randomUUID(),demoStore.id,'授权范围内会员',randomUUID(),'范围外会员']);
 await fixtures.end();
-const api = await createApplication({simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
+// Deliberately isolated protocol fixture. Main runtime never imports this gateway,
+// identity mapping, completion endpoint or its generated signing materials.
+const wechatFixture=new WechatProtocolFixture(),wechatStore=await onboarding.createStore(adminToken,{requestId:randomUUID(),name:'微信协议浏览器测试店',address:'西安市协议验收路16号',contactName:'测试店主',contactPhone:'13800000001'}),wechatOwner=await onboarding.loginMerchant('t16-browser-owner');
+await onboarding.acceptOwnerInvitation(wechatOwner.token,(await onboarding.createOwnerInvitation(adminToken,wechatStore.id)).code);
+const protocolCustomer=await onboarding.loginCustomer('t16-browser-payer'),protocolActor=await onboarding.authenticate(protocolCustomer.token,'customer'),identityFixture=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});
+try{await identityFixture.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'wechat',$3,$4)",[randomUUID(),protocolActor.userId,wechatTestAppId,'t16-browser-openid']);}finally{await identityFixture.end();}
+await writeFile('.local/e2e-wechat.json',JSON.stringify({storeId:wechatStore.id,ownerIdentity:'t16-browser-owner',customerIdentity:'t16-browser-payer'}));
+const api = await createApplication({wechatPay:wechatFixture.gateway(wechatStore.id),simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
+api.getHttpAdapter().post('/__test_wechat',async(req,res)=>{
+ if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
+ const {action,attemptId}=req.body||{};
+ if(action==='reset'){wechatFixture.unreachable=false;wechatFixture.badSignature=false;wechatFixture.closeUnknown=false;wechatFixture.loseQueriesAfterCreate=false;wechatFixture.createBehavior='pending';}
+ else if(action==='lose-response'){wechatFixture.createBehavior='pending_timeout';wechatFixture.loseQueriesAfterCreate=true;}
+ else if((action==='paid'||action==='paid-no-callback')&&typeof attemptId==='string'&&/^[0-9a-f-]{36}$/.test(attemptId)){
+  const id=attemptId.replaceAll('-','');wechatFixture.succeed(id);if(action==='paid'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('Content-Type','application/json');const result=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});if(result.status!==204){res.status(500).json({error:'protocol callback rejected'});return;}}
+ }else{res.status(400).end();return;}
+ res.json({ok:true});
+});
 api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {
   if (req.headers['x-test-shutdown'] !== shutdownToken) { res.status(404).end(); return; }
   await ownerWeb.close(); await web.close(); await connection.pool.end(); await stopDatabase();
