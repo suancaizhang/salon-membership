@@ -15,7 +15,7 @@ if (!existsSync('.env')) {
     `DATABASE_URL=postgresql://salon_runtime:${dbPassword}@127.0.0.1:55432/salon`,
     `MIGRATION_DATABASE_URL=postgresql://postgres:${dbPassword}@127.0.0.1:55432/salon`,
     `LOCAL_POSTGRES_PASSWORD=${dbPassword}`, 'ADMIN_EMAIL=admin@salon.local', `ADMIN_PASSWORD=${adminPassword}`,
-    `DATA_ENCRYPTION_KEY=${randomBytes(32).toString('hex')}`, 'WECHAT_LOGIN_MODE=development',
+    `DATA_ENCRYPTION_KEY=${randomBytes(32).toString('hex')}`, 'WECHAT_LOGIN_MODE=development', 'PAYMENT_MODE=simulation',
     'WECHAT_MERCHANT_APP_ID=', 'WECHAT_MERCHANT_APP_SECRET=',
     'TARO_APP_API_BASE_URL=http://127.0.0.1:3100/api', 'TARO_APP_DEV_LOGIN=true', 'TARO_CUSTOMER_APP_ID=', '',
   ].join('\n');

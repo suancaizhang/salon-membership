@@ -1,3 +1,4 @@
+import { assertNoActivePayment } from './payments';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Database } from '@salon/db';
@@ -22,6 +23,7 @@ export class OrderAdjustments {
       const found=await tx.execute<{status:string;total_fen:string;original_total_fen:string;pricing_version:number}>(sql`SELECT status,total_fen,original_total_fen,pricing_version FROM orders WHERE store_id=${storeId} AND id=${orderId}`);
       const order=found.rows[0];
       if(!order) throw new BusinessError('ORDER_NOT_FOUND','订单不存在或不属于本店',404);
+      await assertNoActivePayment(tx,storeId,orderId);
       if(order.status!=='draft') throw new BusinessError('ORDER_ALREADY_SETTLED','已结算订单不能改价或免单',409);
       if(order.pricing_version!==input.expectedPricingVersion) throw new BusinessError('ORDER_PRICE_CHANGED','订单应付已更新，请刷新后重新确认',409);
       const version=order.pricing_version+1;const target=BigInt(input.amountFen);const original=BigInt(order.original_total_fen);
@@ -45,6 +47,7 @@ export class OrderAdjustments {
       if(previous.rows[0]) {if(previous.rows[0].request_hash!==hash) throw new BusinessError('IDEMPOTENCY_CONFLICT','请求编号已用于不同的免单登记',409);return readReceipt(tx,storeId,previous.rows[0].id);}
       const found=await tx.execute<{status:string;total_fen:string;pricing_version:number}>(sql`SELECT status,total_fen,pricing_version FROM orders WHERE store_id=${storeId} AND id=${orderId}`);
       const order=found.rows[0];if(!order) throw new BusinessError('ORDER_NOT_FOUND','订单不存在或不属于本店',404);
+      await assertNoActivePayment(tx,storeId,orderId);
       if(order.status!=='draft') throw new BusinessError('ORDER_ALREADY_SETTLED','订单已结算，请查看原凭证',409);
       if(order.total_fen!=='0' || order.pricing_version===1) throw new BusinessError('WAIVER_NOT_APPROVED','此订单尚未获得店主免单批准',409);
       if(order.pricing_version!==input.expectedPricingVersion) throw new BusinessError('ORDER_PRICE_CHANGED','订单应付已更新，请刷新后重新确认',409);

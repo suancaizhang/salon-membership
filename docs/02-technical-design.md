@@ -5,7 +5,7 @@
 > 产品基线：[产品设计 v0.2](01-product-design.md)
 > 配套：[首版开发计划](03-development-plan.md)
 > 最新增量：[商家 Web 主端、客户端备选与公众号方案](13-merchant-client-plan.md)。Web 主端保留，iPad 使用 Safari，业务仅在线；Tauri 未启用，公众号与打印待建设。
-> 当前工程：T01–T14 本地开发与自动化验收完成，最新状态见 [T14 开发记录](21-t14-development.md)；支付配置尚未接入。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)，已完成逐行为 TDD 与本地验收。
+> 当前工程：T01–T15 本地开发与自动化验收完成，最新状态见 [T15 开发记录](22-t15-development.md)；分业务模拟渠道、持久支付意图、可信观察和独立日结已接入，真实支付待T16/T17。新增店主 Web 的范围与会话方案见 [W01 范围决策](09-w01-owner-web-platform.md)。
 
 > T06 范围增量：现金整单退款与错误登记撤销由店主 Web 管理，小程序保留现场申请；范围、验收及实际交付状态见 [T06](10-t06-development.md)。业务依赖仍为 T05。
 

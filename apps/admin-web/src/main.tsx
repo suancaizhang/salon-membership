@@ -1,3 +1,4 @@
+import PaymentWorkbench from '../../shared-web/payment-workbench';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Alert, App, Button, ConfigProvider, Drawer, Empty, Form, Input, Modal, Table, Tag } from 'antd';
@@ -26,6 +27,7 @@ function Workbench() {
   const [stores, setStores] = useState<StoreSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [paymentStore,setPaymentStore]=useState<StoreSummary>();
   const [drawer, setDrawer] = useState(false);
   const [requestId, setRequestId] = useState('');
   const [invitation, setInvitation] = useState<OwnerInvitation>();
@@ -69,7 +71,7 @@ function Workbench() {
   }
   function openCreate() { setRequestId(crypto.randomUUID()); setDrawer(true); }
   async function logout() {
-    try { await request('/auth/platform/logout', {}); setAuthenticated(false); setStores([]); setInvitation(undefined); setDrawer(false); setSection('stores'); }
+    try { await request('/auth/platform/logout', {}); setAuthenticated(false); setPaymentStore(undefined); setStores([]); setInvitation(undefined); setDrawer(false); setSection('stores'); }
     catch (err) { showError(err); }
   }
 
@@ -108,7 +110,7 @@ function Workbench() {
               { title: '营业状态', key: 'status', width: 110, render: () => <Tag color="gold" variant="filled">配置中</Tag> },
               { title: '店主授权', key: 'owner', width: 150, render: (_, store) => store.ownerAssigned ? <span className="assigned"><i/>店主已绑定</span> : <span className="muted">等待领取</span> },
               { title: '创建时间', key: 'created', width: 160, render: (_, store) => <span className="table-time">{date(store.createdAt)}</span> },
-              { title: '操作', key: 'action', width: 160, render: (_, store) => store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button> },
+              { title: '操作', key: 'action', width: 160, render: (_, store) => <><Button type="link" onClick={()=>setPaymentStore(store)}>渠道能力</Button>{store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button>}</> },
             ]}/>
         </section><section className="steps-strip"><span>开通三步</span><div><b>01</b> 创建门店</div><i>→</i><div><b>02</b> 发送授权码</div><i>→</i><div><b>03</b> 店主登录领取</div><button onClick={() => setGuide(true)}>查看指引 ↗</button></section>
         <footer className="page-footer">青禾 · 陪伴每一家认真经营的小店<span>数据按店隔离 · 操作有据可查</span></footer>
@@ -125,6 +127,7 @@ function Workbench() {
         <Button className="drawer-submit" type="primary" htmlType="submit" block size="large" loading={loading}>创建门店</Button>
       </Form>
     </Drawer>
+    <Drawer title={paymentStore?.name+' · 渠道能力'} open={!!paymentStore} onClose={()=>setPaymentStore(undefined)} width={900} destroyOnHidden>{paymentStore&&<PaymentWorkbench key={paymentStore.id} storeId={paymentStore.id} platform request={request} onAccessError={showError}/>}</Drawer>
     <Modal title="把门店交给店主" open={!!invitation} onCancel={() => setInvitation(undefined)} footer={<Button type="primary" onClick={() => setInvitation(undefined)}>完成</Button>}>
       {invitation && <div className="invite-panel"><h3>{invitation.storeName}</h3><p>请仅交给已核验的店主。授权码使用一次后即失效。</p><img src={qr} alt="店主授权二维码" width={240} height={240}/><p>打开商家小程序，登录后选择「扫描授权码」。</p>
         <code data-testid="invitation-code">{invitation.code}</code><Button onClick={async () => { try { await navigator.clipboard.writeText(invitation.code); void message.success('授权码已复制'); } catch { void message.info('请手动选中上方授权码复制'); } }}>复制授权码</Button>

@@ -196,3 +196,5 @@ export { PunchCards } from './punch-cards';
 export {BenefitRefunds} from './benefit-refunds';
 
 export {CardReturns} from './card-returns';
+
+export { Payments, SimulatedPaymentAdapter, assertSimulationEnabled, type PaymentAdapter } from './payments';

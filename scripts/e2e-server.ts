@@ -30,7 +30,7 @@ await onboarding.acceptOwnerInvitation(owner.token, (await onboarding.createOwne
 const fixtures = new Pool({ connectionString: process.env.TEST_ADMIN_DATABASE_URL! });
 await fixtures.query('INSERT INTO members(id,store_id,display_name) VALUES($1,$2,$3),($4,$2,$5)', [randomUUID(),demoStore.id,'授权范围内会员',randomUUID(),'范围外会员']);
 await fixtures.end();
-const api = await createApplication({ db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
+const api = await createApplication({simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
 api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {
   if (req.headers['x-test-shutdown'] !== shutdownToken) { res.status(404).end(); return; }
   await ownerWeb.close(); await web.close(); await connection.pool.end(); await stopDatabase();

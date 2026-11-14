@@ -1,0 +1,160 @@
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { withPrincipal, type Database, type Transaction } from '@salon/db';
+import { configurePaymentInput, createPaymentInput, simulationEventInput, type ConfigurePaymentInput, type CreatePaymentInput, type PaymentAttempt, type PaymentCapability, type PaymentObservation, type SimulationEventInput } from '@salon/contracts';
+import { BusinessError, type Onboarding } from './index';
+import { digest } from './crypto';
+import { inMerchantStore } from './merchant-store';
+
+export function assertSimulationEnabled(enabled:boolean) {
+ if(!enabled || process.env.NODE_ENV==='production') throw new BusinessError('SIMULATION_DISABLED','模拟支付仅可在明确启用的非生产环境使用',503);
+}
+export interface PaymentAdapter {
+ readonly mode:'simulation';
+ create(attempt:PaymentAttempt):Promise<PaymentObservation>;
+ query(attempt:PaymentAttempt):Promise<PaymentObservation>;
+ close(attempt:PaymentAttempt):Promise<PaymentObservation>;
+ verifyCallback(raw:Buffer,signature:string):PaymentObservation;
+}
+interface Options {db:Database;onboarding:Onboarding;encryptionKey:string;simulationEnabled?:boolean;now?:()=>Date;adapter?:PaymentAdapter}
+interface Row extends Record<string,unknown> {id:string;store_id:string;order_id:string;channel:'wechat'|'alipay';amount_fen:string;pricing_version:number;merchant_reference:string;capability_version:number;state:PaymentAttempt['state'];review_reason:string|null;receipt_id:string|null;provider_transaction_id:string|null;applied:boolean;created_at:string;service_occurred_at:string;request_hash:string;scenario:string}
+const summary=(r:Row):PaymentAttempt=>({id:r.id,storeId:r.store_id,orderId:r.order_id,channel:r.channel,purpose:'service',mode:'simulation',amountFen:r.amount_fen,pricingVersion:r.pricing_version,merchantReference:r.merchant_reference,capabilityVersion:r.capability_version,state:r.state,reviewReason:r.review_reason,receiptId:r.receipt_id,providerTransactionId:r.provider_transaction_id,applied:r.applied,createdAt:new Date(r.created_at).toISOString(),serviceOccurredAt:new Date(r.service_occurred_at).toISOString()});
+const selection=sql`SELECT a.*,r.id AS receipt_id,r.provider_transaction_id,(a.state='succeeded') AS applied FROM payment_attempts a LEFT JOIN payment_receipts r ON r.id=a.id`;
+
+export class SimulatedPaymentAdapter implements PaymentAdapter {
+ readonly mode='simulation' as const;
+ constructor(private readonly options:Options,private readonly early:(event:PaymentObservation)=>Promise<void>) {assertSimulationEnabled(!!options.simulationEnabled);}
+ private secret(id:string) {return createHmac('sha256',this.options.encryptionKey).update('payment-observer:'+id).digest('hex');}
+ async provider(attempt:PaymentAttempt,op:string):Promise<PaymentObservation> {
+  assertSimulationEnabled(!!this.options.simulationEnabled);
+  const result=await this.options.db.execute<{event:PaymentObservation}>(sql`SELECT salon_sim_provider(${attempt.id},${this.secret(attempt.id)},${op}) AS event`);
+  return result.rows[0].event;
+ }
+ async create(a:PaymentAttempt) {
+  const event=await this.provider(a,'create');
+  // Scenario is read through the secret-protected provider result; no browser can
+  // select a successful state in the merchant create command.
+  const scenario=(event as PaymentObservation & {scenario?:string}).scenario;
+  if(scenario==='timeout_after_success') throw new Error('SIMULATED_TRANSPORT_TIMEOUT');
+  if(scenario==='callback_before_response') {await this.early(event);return {...event,eventId:'create:stale-pending',state:'pending' as const,providerTransactionId:null};}
+  return event;
+ }
+ query(a:PaymentAttempt) {return this.provider(a,'query');}
+ close(a:PaymentAttempt) {return this.provider(a,'close');}
+ sign(event:PaymentObservation) {const raw=Buffer.from(JSON.stringify(event));return {raw,signature:createHmac('sha256',this.options.encryptionKey).update('simulated-callback:').update(raw).digest('hex')};}
+ verifyCallback(raw:Buffer,signature:string):PaymentObservation {
+  assertSimulationEnabled(!!this.options.simulationEnabled);
+  const expected=createHmac('sha256',this.options.encryptionKey).update('simulated-callback:').update(raw).digest();
+  if(!/^[a-f0-9]{64}$/.test(signature)||!timingSafeEqual(expected,Buffer.from(signature,'hex'))) throw new BusinessError('INVALID_PAYMENT_SIGNATURE','渠道通知验签失败',401);
+  let event:PaymentObservation;
+  try {event=JSON.parse(raw.toString('utf8'));} catch {throw new BusinessError('INVALID_PAYMENT_EVENT','渠道通知格式错误',400);}
+  if(!event || !/^[0-9a-f-]{36}$/.test(event.attemptId)||typeof event.eventId!=='string'||event.eventId.length>150) throw new BusinessError('INVALID_PAYMENT_EVENT','渠道通知格式错误',400);
+  return event;
+ }
+}
+
+export class Payments {
+ private adapter?:PaymentAdapter;
+ constructor(private readonly options:Options) {
+  if(options.simulationEnabled || options.adapter) {assertSimulationEnabled(!!options.simulationEnabled);this.adapter=options.adapter||new SimulatedPaymentAdapter(options,e=>this.observe(e));}
+ }
+ private enabled() {assertSimulationEnabled(!!this.options.simulationEnabled);if(!this.adapter) throw new BusinessError('SIMULATION_DISABLED','模拟支付未启用',503);return this.adapter;}
+ private intentSecret(storeId:string) {return createHmac('sha256',this.options.encryptionKey).update('payment-intent:'+storeId).digest('hex');}
+ private secret(id:string) {return createHmac('sha256',this.options.encryptionKey).update('payment-observer:'+id).digest('hex');}
+ private async platform<T>(token:string,fn:(tx:Transaction,actorId:string)=>Promise<T>) {
+  const actor=await this.options.onboarding.authenticate(token,'platform');
+  if(actor.platformRole!=='admin') throw new BusinessError('PLATFORM_ADMIN_REQUIRED','仅平台管理员可以配置或模拟渠道',403);
+  return withPrincipal(this.options.db,actor,tx=>fn(tx,actor.userId));
+ }
+ async capabilities(token:string,storeId:string,platform=false,ownerOnly=false):Promise<PaymentCapability[]> {
+  const read=async(tx:Transaction)=>{
+   const rows=await tx.execute<{channel:PaymentCapability['channel'];purpose:PaymentCapability['purpose'];version:number;status:PaymentCapability['status'];merchant_reference:string;reason:string;scenario:PaymentCapability['scenario'];delay_ms:number}>(sql`SELECT DISTINCT ON(channel,purpose) * FROM payment_capabilities WHERE store_id=${storeId} ORDER BY channel,purpose,version DESC`);
+   return rows.rows.map(r=>({channel:r.channel,purpose:r.purpose,version:r.version,status:r.status,merchantReference:r.merchant_reference,reason:r.reason,scenario:r.scenario,delayMs:r.delay_ms}));
+  };
+  return platform?this.platform(token,read):inMerchantStore({...this.options,concealStore:ownerOnly},token,storeId,ownerOnly,read);
+ }
+ async configure(token:string,storeId:string,raw:ConfigurePaymentInput) {
+  this.enabled();const input=configurePaymentInput.parse(raw),hash=digest(JSON.stringify(input));
+  return this.platform(token,async(tx,actor)=>{
+   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${storeId},2))`);
+   if(!(await tx.execute(sql`SELECT id FROM stores WHERE id=${storeId}`)).rows.length) throw new BusinessError('STORE_NOT_FOUND','门店不存在',404);
+   const previous=(await tx.execute<{request_hash:string;version:number}>(sql`SELECT request_hash,version FROM payment_capabilities WHERE store_id=${storeId} AND request_id=${input.requestId}`)).rows[0];
+   if(previous) {if(previous.request_hash!==hash) throw new BusinessError('IDEMPOTENCY_CONFLICT','配置请求编号已被使用',409);return {...input,version:previous.version};}
+   const current=(await tx.execute<{version:number}>(sql`SELECT version FROM payment_capabilities WHERE store_id=${storeId} AND channel=${input.channel} AND purpose=${input.purpose} ORDER BY version DESC LIMIT 1`)).rows[0];
+   if((current?.version||0)!==input.expectedVersion) throw new BusinessError('CAPABILITY_CHANGED','渠道能力已更新，请刷新',409);
+   const version=input.expectedVersion+1;
+   await tx.execute(sql`INSERT INTO payment_capabilities(store_id,channel,purpose,version,status,merchant_reference,reason,scenario,delay_ms,request_id,request_hash,configured_by,intent_key_hash) VALUES(${storeId},${input.channel},${input.purpose},${version},${input.status},${input.merchantReference},${input.reason},${input.scenario},${input.delayMs},${input.requestId},${hash},${actor},${digest(this.intentSecret(storeId))})`);
+   await tx.execute(sql`INSERT INTO audit_logs(id,store_id,actor_id,action,subject_id) VALUES(${randomUUID()},${storeId},${actor},'payment.capability_configured',${storeId})`);
+   return {...input,version};
+  });
+ }
+ async list(token:string,storeId:string,platform=false,ownerOnly=false):Promise<PaymentAttempt[]> {
+  const read=async(tx:Transaction)=>(await tx.execute<Row>(sql`${selection} WHERE a.store_id=${storeId} ORDER BY (a.state IN ('created','pending','unknown','review')) DESC,a.created_at DESC,a.id DESC LIMIT 100`)).rows.map(summary);
+  return platform?this.platform(token,read):inMerchantStore({...this.options,concealStore:ownerOnly},token,storeId,ownerOnly,read);
+ }
+ async get(token:string,storeId:string,id:string,ownerOnly=false):Promise<PaymentAttempt> {
+  return inMerchantStore({...this.options,concealStore:ownerOnly},token,storeId,ownerOnly,tx=>this.read(tx,storeId,id));
+ }
+ private async read(tx:Transaction,storeId:string,id:string) {
+  const r=(await tx.execute<Row>(sql`${selection} WHERE a.store_id=${storeId} AND a.id=${id}`)).rows[0];
+  if(!r) throw new BusinessError('PAYMENT_NOT_FOUND','支付不存在或不属于本店',404);return summary(r);
+ }
+ async create(token:string,storeId:string,orderId:string,raw:CreatePaymentInput,ownerOnly=false) {
+  const adapter=this.enabled(),input=createPaymentInput.parse(raw),hash=digest(JSON.stringify({orderId,...input}));
+  const attempt=await inMerchantStore({...this.options,concealStore:ownerOnly},token,storeId,ownerOnly,async(tx,actor)=>{
+   const previous=(await tx.execute<Row>(sql`${selection} WHERE a.store_id=${storeId} AND a.request_id=${input.requestId}`)).rows[0];
+   if(previous) {if(previous.request_hash!==hash) throw new BusinessError('IDEMPOTENCY_CONFLICT','支付请求编号已被使用',409);return summary(previous);}
+   const o=(await tx.execute<{status:string;total_fen:string;pricing_version:number;customer_type:string}>(sql`SELECT * FROM orders WHERE store_id=${storeId} AND id=${orderId}`)).rows[0];
+   if(!o) throw new BusinessError('ORDER_NOT_FOUND','订单不存在或不属于本店',404);
+   if(o.status!=='draft') throw new BusinessError('ORDER_ALREADY_SETTLED','订单已经结算',409);
+   if(o.customer_type!=='walk_in') throw new BusinessError('PAYMENT_PURPOSE_UNAVAILABLE','T15仅支持散客服务消费模拟',409);
+   await assertNoActivePayment(tx,storeId,orderId);
+   if((await tx.execute<{state:string}>(sql`SELECT salon_stored_plan_state(store_id,stored_value_plan_id) AS state FROM orders WHERE store_id=${storeId} AND id=${orderId}`)).rows[0]?.state==='pending') throw new BusinessError('STORED_PLAN_ACTIVE','请先取消待确认权益消费',409);
+   if(o.pricing_version!==input.expectedPricingVersion||o.total_fen!==input.amountFen) throw new BusinessError('ORDER_PRICE_CHANGED','请刷新并确认订单应付',409);
+   const c=(await tx.execute<{version:number;status:string;merchant_reference:string;scenario:string;delay_ms:number}>(sql`SELECT * FROM payment_capabilities WHERE store_id=${storeId} AND channel=${input.channel} AND purpose='service' ORDER BY version DESC LIMIT 1`)).rows[0];
+   if(c?.status!=='simulation') throw new BusinessError('CHANNEL_UNAVAILABLE','本店尚未开通此渠道的服务消费模拟能力',409);
+   const id=randomUUID(),now=(this.options.now?.()||new Date()).toISOString();
+   if(new Date(input.serviceOccurredAt).toISOString()>now) throw new BusinessError('INVALID_SERVICE_TIME','服务完成时间不能晚于当前时间',400);
+   const intent={id,storeId,orderId,channel:input.channel,amountFen:o.total_fen,pricingVersion:o.pricing_version,merchantReference:c.merchant_reference,capabilityVersion:c.version,tokenHash:digest(this.secret(id)),requestId:input.requestId,requestHash:hash,createdAt:now,serviceOccurredAt:input.serviceOccurredAt};
+   await tx.execute(sql`SELECT salon_create_payment_intent(${JSON.stringify(intent)}::jsonb,${this.intentSecret(storeId)})`);
+   await tx.execute(sql`UPDATE orders SET payment_attempt_id=${id} WHERE store_id=${storeId} AND id=${orderId}`);
+   await tx.execute(sql`INSERT INTO audit_logs(id,store_id,actor_id,action,subject_id) VALUES(${randomUUID()},${storeId},${actor.userId},'payment.created',${id})`);
+   return this.read(tx,storeId,id);
+  });
+  if(attempt.state!=='created') return attempt;
+  // Intent commits before provider I/O. Transport failure never means unpaid.
+  try {await this.observe(await adapter.create(attempt));} catch(error) {
+   if(error instanceof BusinessError) throw error;
+   await this.observe({eventId:'transport:create:unknown',attemptId:attempt.id,channel:attempt.channel,merchantReference:attempt.merchantReference,amountFen:attempt.amountFen,currency:'CNY',state:'unknown',providerTransactionId:null});
+  }
+  return this.get(token,storeId,attempt.id,ownerOnly);
+ }
+ async command(token:string,storeId:string,id:string,op:'query'|'close',requestId:string,ownerOnly=false) {
+  const adapter=this.enabled(),a=await this.get(token,storeId,id,ownerOnly);
+  let event:PaymentObservation;
+  try {event=a.state==='created'?await adapter.create(a):await adapter[op](a);} catch {event={eventId:'transport:'+op,attemptId:a.id,channel:a.channel,merchantReference:a.merchantReference,amountFen:a.amountFen,currency:'CNY',state:'unknown',providerTransactionId:null};}
+  await this.observe({...event,eventId:op+':'+requestId+':'+event.state});
+  return this.get(token,storeId,id,ownerOnly);
+ }
+ private async observe(event:PaymentObservation) {
+  this.enabled();await this.options.db.execute(sql`SELECT salon_observe_payment(${event.attemptId},${this.secret(event.attemptId)},${JSON.stringify(event)}::jsonb)`);
+ }
+ async callback(raw:Buffer,signature:string) {await this.observe(this.enabled().verifyCallback(raw,signature));return {accepted:true};}
+ async simulate(token:string,storeId:string,id:string,raw:SimulationEventInput) {
+  this.enabled();const input=simulationEventInput.parse(raw);
+  const a=await this.platform(token,tx=>this.read(tx,storeId,id));
+  if(!(this.adapter instanceof SimulatedPaymentAdapter)) throw new BusinessError('SIMULATOR_UNAVAILABLE','当前适配器不支持模拟事件',409);
+  let e=await this.adapter.provider(a,input.action==='success'?'success':input.action==='failure'?'failure':'query');
+  e={...e,eventId:'lab:'+input.requestId};
+  if(input.action==='pending') e={...e,state:'pending',providerTransactionId:null};
+  if(input.action==='wrong_amount') e={...e,state:'succeeded',providerTransactionId:'SIM-WRONG-'+id,amountFen:(BigInt(a.amountFen)+1n).toString()};
+  if(input.action==='wrong_merchant') e={...e,merchantReference:'SIM-OTHER'};
+  if(input.action==='wrong_currency') e={...e,currency:'USD'};
+  const signed=this.adapter.sign(e);await this.callback(signed.raw,signed.signature);
+  if(input.action==='duplicate') await this.callback(signed.raw,signed.signature);
+  return this.platform(token,tx=>this.read(tx,storeId,id));
+ }
+}
+export async function assertNoActivePayment(tx:Transaction,storeId:string,orderId:string) {
+ if((await tx.execute(sql`SELECT a.id FROM orders o JOIN payment_attempts a ON a.store_id=o.store_id AND a.id=o.payment_attempt_id WHERE o.store_id=${storeId} AND o.id=${orderId} AND a.state NOT IN ('failed','closed')`)).rows.length) throw new BusinessError('PAYMENT_UNRESOLVED','渠道支付尚未确认未收款，请先查单或确认关闭',409);
+}

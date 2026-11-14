@@ -1,12 +1,21 @@
 # 理发店会员与收款平台
 
-当前已完成 **T01–T14 与 W01** 的本地开发。T14新增指定充值批次或次卡的现金退卡：顾客申请或店主核验代录，处理时重算并只冻结目标，现金实际退妥才注销剩余权益。500+100用120后退400并取消80赠额，300元十次用3次退210；失败与结果不明保留原单核实，赠额不兑换现金。系统仍处于配置中的开发验收环境。
+当前已完成 **T01–T15 与 W01** 的本地开发。T15新增按门店、渠道和业务独立配置的模拟能力，散客服务单可发起、查单、关闭并处理超时、重复及乱序通知；模拟款独立列示，不计实际收款或正式服务日结。系统仍处于配置中的开发验收环境。
 
-技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T14 开发记录](docs/21-t14-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[T10](docs/17-t10-development.md)、[T11](docs/18-t11-development.md)、[T12](docs/19-t12-development.md)、[T13](docs/20-t13-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
+技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T15 开发记录](docs/22-t15-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[T10](docs/17-t10-development.md)、[T11](docs/18-t11-development.md)、[T12](docs/19-t12-development.md)、[T13](docs/20-t13-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
 
 2026-11-13 补充方案见 [商家 Web 主端、客户端备选与平台公众号](docs/13-merchant-client-plan.md)：**Web 继续作为商家主端，Tauri 仅为备选**；Windows 优先验证，iPad 首期使用 Safari；在线统一记账，前期每店1～2台设备；平台统一公众号准备建设，打印后期安排。公众号、打印和备选客户端尚未实施。
 
-前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09–T14 需执行新增迁移并重启 API，见下方说明。
+前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09–T15 需执行新增迁移并重启 API，见下方说明。
+
+## T15 门店分业务渠道能力与模拟支付
+
+1. 平台Web门店列表打开「渠道能力」，选择微信/支付宝与服务消费/储值充值/次卡购买，填写模拟商户及依据，保存独立版本。未配置默认关闭；只支持模拟开通，客服不能配置。
+2. 商家小程序打开未结算散客单，在「渠道支付 · 模拟验收」发起已开通渠道。收银界面提供发起/查单/请求关闭，平台验收入口控制模拟渠道结果，不能把前端提示当付款事实。
+3. 等待、未知及异常不能转收现金或改价。查单补漏；只有可信失败/关闭才可重新结算。重复和乱序不重复入账；已收款但原单或能力变化，保留凭证待核实。
+4. 店主Web「渠道支付」查看能力与未决记录；日结单列模拟金额、未应用款和当前待核实数量，不计实际收款或正式服务消费。
+
+已有环境执行`pnpm db:migrate`应用0028及0029，本地显式设置`PAYMENT_MODE=simulation`并重启API。生产独立禁止模拟；线上储值/次卡发放及真实渠道尚未开放。最新范围、测试结果及限制见[T15开发记录](docs/22-t15-development.md)，下一切片为 **T16 微信服务消费支付**。
 
 ## T14 指定批次或次卡现金退卡
 
@@ -16,7 +25,7 @@
 4. 失败可继续核实原处理；结果不明保留冻结，勿再次交付退款。核实未退现金后可解除目标冻结并重新核算，旧消费确认不恢复有效；补资料、转人工、拒绝和取消均留历史。丢响应核实原请求，不另开退款。
 5. 顾客可查TK申请或TX完成凭证、补充资料及取消本人尚未处理的申请；保护刷新和账号切换会清除旧资料。日结分列实际退现金、退款记账、赠额/次数注销，不改写原服务消费。
 
-已有环境执行 `pnpm db:migrate` 应用 `0027_card_returns.sql` 后重启API，原数据保留。详见 [T14开发记录](docs/21-t14-development.md)。已退卡来源不自动恢复历史消费，需人工核验；本轮没有渠道退款。下一切片为 **T15 门店分业务渠道能力与模拟支付**。
+已有环境执行 `pnpm db:migrate` 应用 `0027_card_returns.sql` 后重启API，原数据保留。详见 [T14开发记录](docs/21-t14-development.md)。已退卡来源不自动恢复历史消费，需人工核验；本轮没有渠道退款。T15已在上方接通，下一切片为 **T16 微信服务消费支付**。
 
 ## T13 按原消费记录恢复储值或次卡
 

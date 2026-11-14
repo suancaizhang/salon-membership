@@ -19,6 +19,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
+    ...(data.simulatedPayments?[{key:'simulated',title:'模拟支付验收',amount:data.simulatedPayments.amountFen,note:`${data.simulatedPayments.count}笔，不计实际收款或正式服务日结；未应用款${money(data.simulatedPayments.unappliedAmountFen)}，当前待核实${data.simulatedPayments.pendingCount}笔`}]:[]),
     {key:'card-return-actual',title:'退卡现金实退',amount:data.cardReturns.amountFen,note:`${data.cardReturns.count}笔现金 · 按实际退款日`},
     {key:'card-return-booked',title:'退卡现金记账',amount:data.cardReturns.bookedAmountFen,note:'按记账日扣减现金净额，非服务退款'},
     {key:'card-return-gift',title:'退卡赠额注销',amount:data.cardReturns.cancelledBonusFen,note:`注销${data.cardReturns.cancelledUses}次 · 完成${data.cardReturns.closedCount}笔，含零本金${data.cardReturns.zeroCount}笔；赠额不退现金`},
@@ -44,6 +45,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
     { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '服务现金＋预付现金记账 − 服务退款记账 − 退卡现金记账 − 错误登记撤销' },
   ];
   const groups = [
+    ...(data.simulatedPayments?[{title:'模拟验收（独立）',description:'仅用于本地测试，不计实际收款和正式服务消费。',keys:['simulated']}]:[]),
     {title:'指定权益退卡',description:'现金按实际退款日与记账日分别展示；赠额、次数注销不算现金支出，原服务消费保留。',keys:['card-return-actual','card-return-gift']},
     { title: '记账现金', description: '按系统记账日计算净额，不代表已经盘点核对。', keys: ['cash-net', 'cash', 'topup-booked', 'refund-booked','card-return-booked', 'correction'] },
     {title:'充值与权益发放',description:'本金含储值和次卡，赠额分开记账；预付不计服务消费，赠额不计现金收入。',keys:['topup-actual','principal-issued','bonus-issued','stored-principal','stored-bonus','stored-restored-principal','stored-restored-bonus']},
