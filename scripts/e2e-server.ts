@@ -1,3 +1,4 @@
+import {mixedFixture} from '../tests/mixed-fixture';
 import {purchaseFixture} from '../tests/channel-purchases-fixture';
 import {AlipayPay,WechatPay} from '@salon/business';
 import {AlipayProtocolFixture} from '../tests/alipay-pay-fixture';
@@ -47,8 +48,14 @@ await writeFile('.local/e2e-alipay.json',JSON.stringify({storeId:alipayStore.id,
 const channelWx=await purchaseFixture(connection.db,encryptionKey,adminToken,'wechat','stored_value',{identity:'t18-browser-wechat',reference:'WX-prepay',subMerchantId:'1900000218'}),channelAli=await purchaseFixture(connection.db,encryptionKey,adminToken,'alipay','punch_card',{identity:'t18-browser-alipay',reference:'ALI-prepay',sellerId:'2088000000000018'});
 const t18Identities=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});try{for(const s of [channelWx,channelAli]){const actor=await s.onboarding.authenticate(s.customer,'customer');await t18Identities.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,s.customerIdentity]);}}finally{await t18Identities.end();}
 await writeFile('.local/e2e-channel-purchases.json',JSON.stringify({wechat:{storeId:channelWx.store.id,ownerIdentity:channelWx.ownerIdentity,customerIdentity:channelWx.customerIdentity,purchase:channelWx.p},alipay:{storeId:channelAli.store.id,ownerIdentity:channelAli.ownerIdentity,customerIdentity:channelAli.customerIdentity,purchase:channelAli.p}}));
+const mixedCases=await Promise.all((['cash','external','wechat','alipay'] as const).map(async(method)=>mixedFixture(connection.db,encryptionKey,adminToken,method,{identity:'t19-browser-'+method,reference:method==='wechat'?'WX-mixed':'ALI-mixed-'+method,subMerchantId:'1900000219',sellerId:'2088000000000019'})));
+const t19Ids=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});try{for(const m of mixedCases){const actor=await m.onboarding.authenticate(m.customer,'customer');await t19Ids.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,m.customerIdentity]);}}finally{await t19Ids.end();}
+await writeFile('.local/e2e-mixed.json',JSON.stringify(Object.fromEntries(mixedCases.map(m=>[m.input.method,{storeId:m.store.id,storeName:m.store.name,ownerIdentity:m.ownerIdentity,customerIdentity:m.customerIdentity,order:m.o,member:m.member}]))));
 const channelWechatOptions=wechatFixture.options(wechatStore.id);channelWechatOptions.profiles.push(...channelWx.wxOptions.profiles);
 const channelAlipayOptions=alipayFixture.options(alipayStore.id);channelAlipayOptions.profiles.push(...channelAli.aliOptions.profiles);channelAlipayOptions.request=(input,init)=>new URLSearchParams(String(init?.body)).get('app_auth_token')===channelAli.ali.token?channelAli.ali.request(input,init):alipayFixture.request(input,init);
+channelWechatOptions.profiles.push(...mixedCases.find(m=>m.input.method==='wechat')!.wxOptions.profiles);
+const mixedAli=mixedCases.find(m=>m.input.method==='alipay')!;channelAlipayOptions.profiles.push(...mixedAli.aliOptions.profiles);
+const previousAliRequest=channelAlipayOptions.request!;channelAlipayOptions.request=(input,init)=>new URLSearchParams(String(init?.body)).get('app_auth_token')===mixedAli.ali.token?mixedAli.ali.request(input,init):previousAliRequest(input,init);
 const api = await createApplication({alipay:new AlipayPay(channelAlipayOptions),wechatPay:new WechatPay(channelWechatOptions),simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
 api.getHttpAdapter().post('/__test_wechat',async(req,res)=>{
  if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
@@ -75,6 +82,16 @@ api.getHttpAdapter().post('/__test_channel_purchases',async(req,res)=>{
  const {action,channel,attemptId}=req.body||{},fixture=channel==='wechat'?wechatFixture:channelAli.ali;
  if(action==='paid'&&typeof attemptId==='string'&&/^[0-9a-f-]{36}$/.test(attemptId)){const id=attemptId.replaceAll('-','');fixture.succeed(id);let r:Response;if(channel==='wechat'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('content-type','application/json');r=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});}else r=await fetch('http://127.0.0.1:3110/api/payments/alipay/callback',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:channelAli.ali.notification(id).toString()});if(!r.ok){res.status(500).json({error:'protocol notification rejected'});return;}}
  else{res.status(400).end();return;}res.json({ok:true});
+});
+api.getHttpAdapter().post('/__test_mixed',async(req,res)=>{
+ if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
+ const {channel,attemptId,action}=req.body||{};if(!['wechat','alipay'].includes(channel)||typeof attemptId!=='string'||!/^[a-f0-9-]{36}$/.test(attemptId)){res.status(400).end();return;}
+ const provider=channel==='wechat'?wechatFixture:mixedAli.ali;
+ if(action==='unknown'){provider.unreachable=true;res.json({ok:true});return;}if(action==='reset'){provider.unreachable=false;res.json({ok:true});return;}
+ if(action!=='paid'){res.status(400).end();return;}const id=attemptId.replaceAll('-','');provider.succeed(id);let r:Response;
+ if(channel==='wechat'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('content-type','application/json');r=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});}
+ else r=await fetch('http://127.0.0.1:3110/api/payments/alipay/callback',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:mixedAli.ali.notification(id).toString()});
+ res.status(r.ok?200:500).json({ok:r.ok});
 });
 api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {
   if (req.headers['x-test-shutdown'] !== shutdownToken) { res.status(404).end(); return; }

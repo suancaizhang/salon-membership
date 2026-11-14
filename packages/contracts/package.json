@@ -1,1 +1,1 @@
-{"name":"@salon/contracts","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts","./voucher":{"types":"./src/voucher.d.ts","default":"./src/voucher.js"}}}
+{"name":"@salon/contracts","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts","./voucher":{"types":"./src/voucher.d.ts","default":"./src/voucher.js"},"./mixed-voucher":{"types":"./src/mixed-voucher.d.ts","default":"./src/mixed-voucher.js"}}}

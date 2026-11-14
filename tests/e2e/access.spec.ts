@@ -8,6 +8,10 @@ test('管理员建案件，客服等待店主授权后只看指定会员，撤�
   await page.getByRole('button', { name: '客服案件', exact: true }).click();
   await page.getByRole('button', { name: '新建案件', exact: true }).click();
   await page.getByLabel('案件门店').click();
+  // New protocol stores can move the target beyond the first virtualized page.
+  for(let i=0;i<100&&!await page.getByText('权限验收店',{exact:true}).last().isVisible();i++) {
+    await page.getByLabel('案件门店').press('ArrowDown');
+  }
   await page.getByText('权限验收店', { exact: true }).last().click();
   await page.getByLabel('指定客服').click();
   await page.getByText('support-e2e@test.local', { exact: true }).last().click();

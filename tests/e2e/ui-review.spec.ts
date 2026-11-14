@@ -45,6 +45,9 @@ test('录入离开可取消或放弃，错误字段就地定位，刷新恢复�
   await expect(page.getByLabel('会员称呼（可选）')).toHaveValue('尚未提交的称呼');
   await page.getByRole('tab', { name: '基础日结' }).click();
   await page.getByRole('button', { name: '放弃并离开', exact: true }).click();
+  await expect(page.locator('.ant-modal-confirm')).toHaveCount(0);
+  // Ant Design adds a temporary "Tab N of M" prefix after restoring focus.
+  await expect(page.getByRole('tab', { name: /基础日结$/ })).toHaveAttribute('aria-selected','true');
   await page.getByRole('tab', { name: '会员管理' }).click();
   await expect(page.getByLabel('会员称呼（可选）')).toHaveValue('');
   await page.getByLabel('会员手机号（可不填）').fill('123');

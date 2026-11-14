@@ -24,8 +24,8 @@ export interface PaymentAdapter {
  verifyCallback(raw:Buffer,signature:string):PaymentObservation;
 }
 interface Options {db:Database;onboarding:Onboarding;encryptionKey:string;simulationEnabled?:boolean;now?:()=>Date;adapter?:PaymentAdapter;wechat?:WechatPay;alipay?:AlipayPay}
-interface Row extends Record<string,unknown> {purpose:PaymentAttempt['purpose'];reservation_id:string|null;purchase_id:string|null;mode:'simulation'|'wechat'|'alipay';alipay_binding:AlipayBinding|null;qr_code:string|null;wechat_binding:WechatBinding|null;payer_user_id:string|null;payer_openid:string|null;prepay_id:string|null;id:string;store_id:string;order_id:string|null;channel:'wechat'|'alipay';amount_fen:string;pricing_version:number;merchant_reference:string;capability_version:number;state:PaymentAttempt['state'];review_reason:string|null;receipt_id:string|null;received_amount_fen:string|null;paid_at:string|null;provider_transaction_id:string|null;applied:boolean;created_at:string;service_occurred_at:string|null;request_hash:string;scenario:string}
-const summary=(r:Row):PaymentAttempt=>({id:r.id,storeId:r.store_id,orderId:r.order_id,reservationId:r.reservation_id,purchaseId:r.purchase_id,channel:r.channel,purpose:r.purpose,mode:r.mode,amountFen:r.amount_fen,pricingVersion:r.pricing_version,merchantReference:r.merchant_reference,capabilityVersion:r.capability_version,state:r.state,reviewReason:r.review_reason,receiptId:r.receipt_id,providerTransactionId:r.provider_transaction_id,applied:r.applied,createdAt:new Date(r.created_at).toISOString(),serviceOccurredAt:r.service_occurred_at?new Date(r.service_occurred_at).toISOString():null});
+interface Row extends Record<string,unknown> {mixed_id:string|null;purpose:PaymentAttempt['purpose'];reservation_id:string|null;purchase_id:string|null;mode:'simulation'|'wechat'|'alipay';alipay_binding:AlipayBinding|null;qr_code:string|null;wechat_binding:WechatBinding|null;payer_user_id:string|null;payer_openid:string|null;prepay_id:string|null;id:string;store_id:string;order_id:string|null;channel:'wechat'|'alipay';amount_fen:string;pricing_version:number;merchant_reference:string;capability_version:number;state:PaymentAttempt['state'];review_reason:string|null;receipt_id:string|null;received_amount_fen:string|null;paid_at:string|null;provider_transaction_id:string|null;applied:boolean;created_at:string;service_occurred_at:string|null;request_hash:string;scenario:string}
+const summary=(r:Row):PaymentAttempt=>({mixedId:r.mixed_id,id:r.id,storeId:r.store_id,orderId:r.order_id,reservationId:r.reservation_id,purchaseId:r.purchase_id,channel:r.channel,purpose:r.purpose,mode:r.mode,amountFen:r.amount_fen,pricingVersion:r.pricing_version,merchantReference:r.merchant_reference,capabilityVersion:r.capability_version,state:r.state,reviewReason:r.review_reason,receiptId:r.receipt_id,providerTransactionId:r.provider_transaction_id,applied:r.applied,createdAt:new Date(r.created_at).toISOString(),serviceOccurredAt:r.service_occurred_at?new Date(r.service_occurred_at).toISOString():null});
 const selection=sql`SELECT a.*,r.id AS receipt_id,r.provider_transaction_id,r.amount_fen AS received_amount_fen,r.paid_at,(a.state='succeeded') AS applied FROM payment_attempts a LEFT JOIN payment_receipts r ON r.id=a.id`;
 
 export class SimulatedPaymentAdapter implements PaymentAdapter {
@@ -86,7 +86,7 @@ export class Payments {
  private code(id:string){return 'salon-pay:'+id+':'+createHmac('sha256',this.options.encryptionKey).update('wechat-customer-entry:'+id).digest('base64url');}
  private present(row:Row):PaymentAttempt {return {...summary(row),...(row.mode!=='simulation'?{...(row.mode==='wechat'?{paymentCode:this.code(row.id)}:{qrCode:row.state==='pending'&&Date.now()<new Date(row.created_at).getTime()+900000?row.qr_code:null,qrExpiresAt:new Date(new Date(row.created_at).getTime()+900000).toISOString()}),receivedAmountFen:row.received_amount_fen??null,paidAt:row.paid_at?new Date(row.paid_at).toISOString():null}:{})};}
  private async context(id:string) {
-  const value=(await this.options.db.execute<{value:{row:Row;description?:string;canPrepare?:boolean;purchase?:CustomerServicePayment['purchase'];storeName:string;serviceStaffName:string;items:{name:string;quantity:number}[];expiresAt:string}}>(sql`SELECT salon_wechat_context(${id},${this.secret(id)}) AS value`)).rows[0].value;
+  const value=(await this.options.db.execute<{value:{row:Row;description?:string;canPrepare?:boolean;split?:CustomerServicePayment['split'];purchase?:CustomerServicePayment['purchase'];storeName:string;serviceStaffName:string;items:{name:string;quantity:number}[];expiresAt:string}}>(sql`SELECT salon_wechat_context(${id},${this.secret(id)}) AS value`)).rows[0].value;
   const row=value.row,attempt=this.present(row);
   return {...value,gateway:{attempt,binding:row.wechat_binding!,payerOpenid:row.payer_openid,prepayId:row.prepay_id,expiresAt:new Date(value.expiresAt).toISOString(),description:value.description||value.storeName+'-服务消费'} satisfies WechatPaymentContext};
  }
@@ -100,7 +100,7 @@ export class Payments {
   return {actor,ctx,id};
  }
  private customerView(ctx:Awaited<ReturnType<Payments['context']>>):CustomerServicePayment {
-  return {purpose:ctx.row.purpose,purchase:ctx.purchase,receivedAmountFen:ctx.row.received_amount_fen??null,id:ctx.row.id,orderId:ctx.row.order_id,storeName:ctx.storeName,amountFen:ctx.row.amount_fen,state:ctx.row.state,reviewReason:ctx.row.review_reason,providerTransactionId:ctx.row.provider_transaction_id,items:ctx.items,serviceStaffName:ctx.serviceStaffName,expiresAt:ctx.gateway.expiresAt,canPay:ctx.canPrepare!==false&&!ctx.row.receipt_id&&['created','pending','unknown'].includes(ctx.row.state)&&new Date(ctx.gateway.expiresAt).getTime()>(this.options.now?.()||new Date()).getTime()};
+  return {split:ctx.split,purpose:ctx.row.purpose,purchase:ctx.purchase,receivedAmountFen:ctx.row.received_amount_fen??null,id:ctx.row.id,orderId:ctx.row.order_id,storeName:ctx.storeName,amountFen:ctx.row.amount_fen,state:ctx.row.state,reviewReason:ctx.row.review_reason,providerTransactionId:ctx.row.provider_transaction_id,items:ctx.items,serviceStaffName:ctx.serviceStaffName,expiresAt:ctx.gateway.expiresAt,canPay:ctx.canPrepare!==false&&!ctx.row.receipt_id&&['created','pending','unknown'].includes(ctx.row.state)&&new Date(ctx.gateway.expiresAt).getTime()>(this.options.now?.()||new Date()).getTime()};
  }
  async customerLookup(token:string,paymentCode:string) {return this.customerView((await this.customerAccess(token,paymentCode)).ctx);}
  async customerQuery(token:string,paymentCode:string) {
@@ -157,6 +157,26 @@ export class Payments {
    await tx.execute(sql`INSERT INTO audit_logs(id,store_id,actor_id,action,subject_id) VALUES(${randomUUID()},${storeId},${actor},'payment.capability_configured',${storeId})`);
    return {...input,version};
   });
+ }
+ async serviceBinding(tx:Transaction,s:string,channel:'wechat'|'alipay'){
+  const cap=(await tx.execute<{version:number;status:string;merchant_reference:string;wechat_binding:WechatBinding|null;alipay_binding:AlipayBinding|null}>(sql`SELECT * FROM payment_capabilities WHERE store_id=${s} AND channel=${channel} AND purpose='service' ORDER BY version DESC LIMIT 1`)).rows[0];
+  if(!cap||cap.status!==channel)throw new BusinessError('CHANNEL_UNAVAILABLE','本店尚未开通本渠道服务消费支付；模拟能力不能收取补款',409);
+  const live=channel==='wechat'?this.live().binding(cap.merchant_reference,s):this.ali().binding(cap.merchant_reference,s),pinned=channel==='wechat'?cap.wechat_binding:cap.alipay_binding;
+  if(!pinned||Object.entries(live).some(([k,v])=>(pinned as unknown as Record<string,string>)[k]!==v))throw new BusinessError('PAYMENT_BINDING_CHANGED','门店渠道商户配置已变化，请核验原配置',409);
+  return cap;
+ }
+ async createMixed(token:string,s:string,id:string,raw:unknown,ownerOnly=false){const requestId=(await import('@salon/contracts')).paymentCommandInput.parse(raw).requestId,hash=digest(JSON.stringify({mixedId:id,requestId}));
+  const a=await inMerchantStore({...this.options,concealStore:ownerOnly},token,s,ownerOnly,async(tx,actor)=>{
+   const m=(await tx.execute<{method:'wechat'|'alipay';payment_attempt_id:string|null;supplement_fen:string}>(sql`SELECT * FROM mixed_settlements WHERE store_id=${s} AND id=${id}`)).rows[0];if(!m)throw new BusinessError('MIXED_NOT_FOUND','混合结算不存在或无权访问',404);
+   const old=(await tx.execute<Row>(sql`${selection} WHERE a.store_id=${s} AND a.request_id=${requestId}`)).rows[0];if(old){if(old.request_hash!==hash)throw new BusinessError('IDEMPOTENCY_CONFLICT','支付请求号已被使用',409);return this.present(old);}
+   if(m.payment_attempt_id)return this.read(tx,s,m.payment_attempt_id);
+   const eligible=(await tx.execute<{allowed:boolean}>(sql`SELECT (salon_mixed_view(${s},${id})->>'canCollect')::boolean AS allowed`)).rows[0].allowed;
+   if(!eligible)throw new BusinessError('MIXED_CHANGED','请先由原会员确认，并核实原单、冻结及当前授权；不能提前收取补款',409);
+   if(!['wechat','alipay'].includes(m.method))throw new BusinessError('MIXED_PAYMENT_INVALID','原单补款方式不是线上渠道',409);const cap=await this.serviceBinding(tx,s,m.method);if(m.method==='alipay'&&BigInt(m.supplement_fen)>10000000000n)throw new BusinessError('ALIPAY_AMOUNT_UNSUPPORTED','补款金额超出接口范围',409);
+   const aid=randomUUID(),body={id:aid,requestId,requestHash:hash,capabilityVersion:cap.version,wechatBinding:cap.wechat_binding,alipayBinding:cap.alipay_binding,tokenHash:digest(this.secret(aid))};await tx.execute(sql`SELECT salon_create_mixed_payment(${s},${id},${JSON.stringify(body)}::jsonb,${this.intentSecret(s)})`);void actor;return this.read(tx,s,aid);
+  });
+  if(a.mode==='alipay'&&(a.state==='created'||a.state==='unknown'&&!a.qrCode))await this.performAlipay(a,'query');else if(a.mode==='wechat'&&a.state==='created')await this.observe(this.live().pending((await this.context(a.id)).gateway,'wechat:awaiting-payer'));
+  return this.get(token,s,a.id,ownerOnly);
  }
  async createPurchase(token:string,storeId:string,purchaseId:string,raw:unknown,ownerOnly=false){
   const input=createPurchasePaymentInput.parse(raw),hash=digest(JSON.stringify({purchaseId,...input}));
@@ -273,5 +293,6 @@ export class Payments {
  }
 }
 export async function assertNoActivePayment(tx:Transaction,storeId:string,orderId:string) {
+ if((await tx.execute(sql`SELECT m.id FROM mixed_settlements m JOIN orders o ON o.store_id=m.store_id AND o.mixed_plan_id=m.id WHERE o.store_id=${storeId} AND o.id=${orderId} AND m.state NOT IN ('cancelled','completed')`)).rows.length)throw new BusinessError('MIXED_ACTIVE','原混合结算及储值冻结未结束，不能另行收款或改价',409);
  if((await tx.execute(sql`SELECT a.id FROM orders o JOIN payment_attempts a ON a.store_id=o.store_id AND a.id=o.payment_attempt_id WHERE o.store_id=${storeId} AND o.id=${orderId} AND a.state NOT IN ('failed','closed')`)).rows.length) throw new BusinessError('PAYMENT_UNRESOLVED','渠道支付尚未确认未收款，请先查单或确认关闭',409);
 }

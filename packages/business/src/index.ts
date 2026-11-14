@@ -201,3 +201,5 @@ export { Payments, SimulatedPaymentAdapter, assertSimulationEnabled, type Paymen
 export {WechatPay,type WechatPayOptions,type WechatPayProfile,type WechatPaymentContext} from './wechat-pay';
 
 export {AlipayPay,type AlipayOptions,type AlipayProfile,type AlipayContext} from './alipay-pay';
+
+export {MixedSettlements} from './mixed-settlements';

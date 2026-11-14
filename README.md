@@ -1,12 +1,20 @@
 # 理发店会员与收款平台
 
-当前已完成 **T01–T18 与 W01** 的本地开发。T18接通微信/支付宝按原确认约定充值和购买次卡、独立预付准入、本金限额预占及一次发放；资金事实与权益发放分开，经营或归属变化后的到款保留待核实。**真实支付尚未开通，目前为本地协议验证，双渠道预付准入、真实交易与真机验收仍待完成。** 系统仍处于开发验收环境。
+当前已完成 **T01–T19 与 W01** 的本地开发。T19接通储值不足时的微信、支付宝、现金或外部实收一种补款：先冻结、本人确认、补款可信收妥后整单一次扣减完成；未知不释放，资金事实与应用结果分开保存。**真实支付尚未开通，目前为本地协议验证，双渠道预付准入、真实交易与真机验收仍待完成。** 系统仍处于开发验收环境。
 
-技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T18 开发记录](docs/25-t18-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[T10](docs/17-t10-development.md)、[T11](docs/18-t11-development.md)、[T12](docs/19-t12-development.md)、[T13](docs/20-t13-development.md)、[T14](docs/21-t14-development.md)、[T15](docs/22-t15-development.md)、[T16](docs/23-t16-development.md)、[T17](docs/24-t17-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
+技术方案和开发顺序见 [技术方案](docs/02-technical-design.md)、[开发计划](docs/03-development-plan.md)。最新范围、测试结果及限制见 [T19 开发记录](docs/26-t19-development.md)，历史记录见 [T01](docs/04-t01-development.md)、[T02](docs/05-t02-development.md)、[T03](docs/06-t03-development.md)、[T04](docs/07-t04-development.md)、[T05](docs/08-t05-development.md)、[T06](docs/10-t06-development.md)、[T07](docs/11-t07-development.md)、[T08](docs/12-t08-development.md)、[T09](docs/16-t09-development.md)、[T10](docs/17-t10-development.md)、[T11](docs/18-t11-development.md)、[T12](docs/19-t12-development.md)、[T13](docs/20-t13-development.md)、[T14](docs/21-t14-development.md)、[T15](docs/22-t15-development.md)、[T16](docs/23-t16-development.md)、[T17](docs/24-t17-development.md)、[T18](docs/25-t18-development.md)、[W01](docs/09-w01-owner-web-platform.md)。界面暂用“青禾”作为工作名称。
 
 2026-11-13 补充方案见 [商家 Web 主端、客户端备选与平台公众号](docs/13-merchant-client-plan.md)：**Web 继续作为商家主端，Tauri 仅为备选**；Windows 优先验证，iPad 首期使用 Safari；在线统一记账，前期每店1～2台设备；平台统一公众号准备建设，打印后期安排。公众号、打印和备选客户端尚未实施。
 
-前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09–T18 需执行新增迁移并重启 API，见下方说明。
+前轮已修复 [UI 审核](docs/14-design-review.md) 中的本地界面问题，详见 [UI 修复与验收记录](docs/15-ui-review-fixes.md)：平板紧凑导航/记录卡、详情定位与返回、认领/换绑确认摘要、日结口径分组、可读字号与统一44px控件、字段校验、未保存录入离开提示，以及商家小程序现场表单。刷新可恢复当前有效授权门店、页签和日结日期；不保存跨刷新的敏感录入草稿。此次仅完成浏览器布局与DOM预览验证，真实 iPad Safari、微信开发者工具及真机验收仍待完成。该 UI 修复零数据库迁移；T09–T19 需执行新增迁移并重启 API，见下方说明。
+
+## T19 储值不足时的一种补款方式
+
+已开服务单选择原核验会员和一种补款方式，系统按适用服务与原批次比例冻结本金、赠额；原会员核对确认后仍不扣权益。只有固定补款实际收妥并通过核验才整单完成。例如80元服务、50元储值加30元补款，日结分别计完整服务80元、储值扣减50元和对应方式补款30元。
+
+店主Web新增「储值不足补款」，现场服务单和顾客小程序接入同一流程；未知结果保留冻结，明确未收款且银行原笔确认失败或关闭后才可取消。迟到或异常款保留资金事实，不重复扣权益。混合退款留给T21，不能走纯现金退款或纯权益恢复。
+
+已有环境执行 `pnpm db:migrate` 应用0033及0034并重启API。接口、测试、截图及外部待办见 [T19开发记录](docs/26-t19-development.md)。真实渠道仍未开通，本地协议通过不等同于真实支付及真机验收。下一项为 **T20 未决订单、切换渠道与重复款处理**。
 
 ## T18 渠道充值与次卡购买
 
@@ -15,7 +23,7 @@
 3. 微信由原已核验会员在顾客小程序核对约定并支付；支付宝展示本次动态码，不将付款账号绑定会员。验签到账且状态仍匹配后一次发本金赠额或对应服务整数次数。
 4. 经营控制、准入、授权或归属变化后的可信款保留未发放和待核实。渠道来源不能现金退卡；日结单列渠道预付、发放与未发放款，不增加现金或服务消费。
 
-已有环境执行 `pnpm db:migrate` 应用0032后重启 API。真实配置的 `prepayPurposes` 默认为空，消费开通不替代预付核验。接口、协议测试及 E01/E02/E03/E04 待办见 [T18开发记录](docs/25-t18-development.md)。下一项为 **T19 储值不足时的一种补款方式**。
+已有环境执行 `pnpm db:migrate` 应用0032后重启 API。真实配置的 `prepayPurposes` 默认为空，消费开通不替代预付核验。接口、协议测试及 E01/E02/E03/E04 待办见 [T18开发记录](docs/25-t18-development.md)。下一项为 **T20 未决订单、切换渠道与重复款处理**。
 
 ## T17 支付宝服务消费支付
 
@@ -24,7 +32,7 @@
 3. 服务端 RSA2 验签回调或查单确认收款，二维码与前端提示不改账。未知、超时和查询未创建不能转现金；仅可信关闭应答释放。差额与迟到款保留实际资金待核实。
 4. 日结分别统计支付宝渠道成功日、记账日与未应用款，不计现金净额，也不混为微信、外部款或模拟款。
 
-已有环境执行 `pnpm db:migrate` 应用0031并重启 API。`ALIPAY_CONFIG_FILE` 保持关闭；模板、协议测试与 E03 待办见 [T17开发记录](docs/24-t17-development.md)。真实支付宝扫码、签约授权、商家真机与审核要求仍待验收。T18代码已在上方接通；下一项为 **T19 储值不足时的一种补款方式**。
+已有环境执行 `pnpm db:migrate` 应用0031并重启 API。`ALIPAY_CONFIG_FILE` 保持关闭；模板、协议测试与 E03 待办见 [T17开发记录](docs/24-t17-development.md)。真实支付宝扫码、签约授权、商家真机与审核要求仍待验收。T18代码已在上方接通；下一项为 **T20 未决订单、切换渠道与重复款处理**。
 
 ## T16 微信服务消费支付
 

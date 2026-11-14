@@ -19,6 +19,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
   if (error) return <section className="panel"><Alert type="error" showIcon title="日结查询失败" description={error}/><Button onClick={() => setAttempt(n => n + 1)}>重试日结查询</Button></section>;
   if (!data) return <section className="panel"><Spin/><span className="muted"> 正在查询日结…</span></section>;
   const cards = [
+    ...(data.mixed?[{key:'mixed-total',title:'混合结算完成整单',amount:data.mixed.completedAmountFen,note:`${data.mixed.count}单，按完成记账日；服务发生日另计`},{key:'mixed-stored',title:'混合单储值扣减',amount:data.mixed.storedFen,note:'已包含在储值本金赠额扣减中，不重复相加'},{key:'mixed-supplement',title:'混合单完成补款',amount:data.mixed.supplementFen,note:'已计对应现金、外部或渠道收款，不重复相加'},{key:'mixed-unapplied',title:'补款收到尚未应用',amount:data.mixed.unappliedSupplementFen,note:`当日记账款；当前待处理${data.mixed.pendingCount}单`},{key:'mixed-frozen-p',title:'当前混合冻结本金',amount:data.mixed.frozenPrincipalFen,note:'当前状态，不是当日扣款；未知不释放'},{key:'mixed-frozen-g',title:'当前混合冻结赠额',amount:data.mixed.frozenBonusFen,note:'当前状态，补款收妥并核验后扣减'}]:[]),
     ...(data.channelPrepayments||[]).map(v=>({key:'prepay-'+v.channel+'-'+v.purpose,title:(v.channel==='wechat'?'微信':'支付宝')+(v.purpose==='stored_value'?'充值':'次卡购买'),amount:v.amountFen,note:`${v.count}笔，渠道成功日；记账${money(v.bookedAmountFen)}；未发放款${money(v.unappliedAmountFen)}；发本金${money(v.issuedPrincipalFen)}、赠额${money(v.issuedBonusFen)}、次数${v.issuedUses}；当前待核实${v.pendingCount}笔，不计现金或服务消费`})),
     ...(data.wechatPayments?[{key:'wechat-actual',title:'微信服务确认已收',amount:data.wechatPayments.amountFen,note:`${data.wechatPayments.count}笔，按渠道成功日，尚未对账`},{key:'wechat-booked',title:'微信收款记账',amount:data.wechatPayments.bookedAmountFen,note:`未应用款${money(data.wechatPayments.unappliedAmountFen)}，当前待核实${data.wechatPayments.pendingCount}笔，不计现金净额`}]:[]),
     ...(data.alipayPayments?[{key:'alipay-actual',title:'支付宝服务确认已收',amount:data.alipayPayments.amountFen,note:`${data.alipayPayments.count}笔，按渠道成功日，尚未对账`},{key:'alipay-booked',title:'支付宝收款记账',amount:data.alipayPayments.bookedAmountFen,note:`未应用款${money(data.alipayPayments.unappliedAmountFen)}，当前待核实${data.alipayPayments.pendingCount}笔，不计现金净额`}]:[]),
@@ -48,6 +49,7 @@ export default function DailyView({ storeId, day, onAccessError, onRefunds }: { 
     { key: 'cash-net', title: '记账现金净额', amount: data.cashNetFen, note: '服务现金＋预付现金记账 − 服务退款记账 − 退卡现金记账 − 错误登记撤销' },
   ];
   const groups = [
+    ...(data.mixed?[{title:'混合结算与冻结',description:'整单、储值和补款分别展示；已计入对应收款和服务汇总，请勿重复相加。',keys:['mixed-total','mixed-stored','mixed-supplement','mixed-unapplied','mixed-frozen-p','mixed-frozen-g']}]:[]),
     ...(data.channelPrepayments?[{title:'渠道充值与次卡购买',description:'充值及次卡预付按渠道单列，成功收款与权益发放分开核实，不计现金或服务消费。',keys:data.channelPrepayments.map(v=>'prepay-'+v.channel+'-'+v.purpose)}]:[]),
     ...(data.wechatPayments?[{title:'微信服务收款',description:'渠道确认与记账日分别展示，尚未与账单核对，不与现金或模拟款混合。',keys:['wechat-actual','wechat-booked']}]:[]),
     ...(data.alipayPayments?[{title:'支付宝服务收款',description:'渠道确认与记账日分别展示，尚未与账单核对，不与现金或模拟款混合。',keys:['alipay-actual','alipay-booked']}]:[]),
