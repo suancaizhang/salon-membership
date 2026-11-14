@@ -51,11 +51,27 @@ await writeFile('.local/e2e-channel-purchases.json',JSON.stringify({wechat:{stor
 const mixedCases=await Promise.all((['cash','external','wechat','alipay'] as const).map(async(method)=>mixedFixture(connection.db,encryptionKey,adminToken,method,{identity:'t19-browser-'+method,reference:method==='wechat'?'WX-mixed':'ALI-mixed-'+method,subMerchantId:'1900000219',sellerId:'2088000000000019'})));
 const t19Ids=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});try{for(const m of mixedCases){const actor=await m.onboarding.authenticate(m.customer,'customer');await t19Ids.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,m.customerIdentity]);}}finally{await t19Ids.end();}
 await writeFile('.local/e2e-mixed.json',JSON.stringify(Object.fromEntries(mixedCases.map(m=>[m.input.method,{storeId:m.store.id,storeName:m.store.name,ownerIdentity:m.ownerIdentity,customerIdentity:m.customerIdentity,order:m.o,member:m.member}]))));
+const t20Cases:{kind:'mixed'|'service'|'purchase';s:Awaited<ReturnType<typeof mixedFixture>>|Awaited<ReturnType<typeof purchaseFixture>>;sourceId:string;rootId:string}[]=[];
+for(const kind of ['mixed','service','purchase'] as const){
+ const s=kind==='purchase'?await purchaseFixture(connection.db,encryptionKey,adminToken,'alipay','stored_value',{storeName:'T20购卡未决协议测试店',identity:'t20-browser-'+kind,reference:'ALI-t20-'+kind,sellerId:'2088000000000023'}):await mixedFixture(connection.db,encryptionKey,adminToken,'alipay',{storeName:kind==='mixed'?'T20混合未决协议测试店':'T20服务未决协议测试店',identity:'t20-browser-'+kind,reference:'ALI-t20-'+kind,sellerId:kind==='mixed'?'2088000000000021':'2088000000000022'});
+ s.wxOptions.profiles[0].reference='WX-t20-'+kind;
+ s.wxOptions.profiles[0].subMerchantId=kind==='mixed'?'1900000221':kind==='service'?'1900000222':'1900000223';
+ await s.payments.configure(adminToken,s.store.id,{...s.config,requestId:randomUUID(),channel:'wechat',status:'wechat',merchantReference:s.wxOptions.profiles[0].reference,purpose:kind==='purchase'?'stored_value':'service',prepayVerified:kind==='purchase'?true:undefined});
+ let sourceId:string,rootId:string;
+ if(kind==='mixed'&&'mixed' in s){const m=await s.prepare();await s.mixed.confirm(s.customer,s.store.id,m.id,{requestId:randomUUID(),confirmationCode:m.confirmationCode!,snapshotHash:m.snapshotHash,accepted:true});sourceId=(await s.payments.createMixed(s.owner,s.store.id,m.id,{requestId:randomUUID()})).id;rootId=s.o.id;}
+ else if(kind==='service'&&'o' in s){sourceId=(await s.payments.create(s.owner,s.store.id,s.o.id,{requestId:randomUUID(),channel:'alipay',purpose:'service',expectedPricingVersion:s.o.pricingVersion,amountFen:s.o.totalFen,serviceOccurredAt:new Date().toISOString()})).id;rootId=s.o.id;}
+ else{sourceId=(await s.create()).id;rootId=s.p.id;}
+ t20Cases.push({kind,s,sourceId,rootId});
+}
+const t20Ids=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL!});try{for(const {s} of t20Cases){const actor=await s.onboarding.authenticate(s.customer,'customer');await t20Ids.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,s.customerIdentity]);}}finally{await t20Ids.end();}
+await writeFile('.local/e2e-resolutions.json',JSON.stringify(Object.fromEntries(t20Cases.map(({kind,s,sourceId,rootId})=>[kind,{storeId:s.store.id,storeName:s.store.name,ownerIdentity:s.ownerIdentity,customerIdentity:s.customerIdentity,rootId,sourceId}]))));
 const channelWechatOptions=wechatFixture.options(wechatStore.id);channelWechatOptions.profiles.push(...channelWx.wxOptions.profiles);
 const channelAlipayOptions=alipayFixture.options(alipayStore.id);channelAlipayOptions.profiles.push(...channelAli.aliOptions.profiles);channelAlipayOptions.request=(input,init)=>new URLSearchParams(String(init?.body)).get('app_auth_token')===channelAli.ali.token?channelAli.ali.request(input,init):alipayFixture.request(input,init);
 channelWechatOptions.profiles.push(...mixedCases.find(m=>m.input.method==='wechat')!.wxOptions.profiles);
 const mixedAli=mixedCases.find(m=>m.input.method==='alipay')!;channelAlipayOptions.profiles.push(...mixedAli.aliOptions.profiles);
 const previousAliRequest=channelAlipayOptions.request!;channelAlipayOptions.request=(input,init)=>new URLSearchParams(String(init?.body)).get('app_auth_token')===mixedAli.ali.token?mixedAli.ali.request(input,init):previousAliRequest(input,init);
+for(const {s} of t20Cases){channelWechatOptions.profiles.push(...s.wxOptions.profiles);channelAlipayOptions.profiles.push(...s.aliOptions.profiles);}
+const previousResolutionRequest=channelAlipayOptions.request!;channelAlipayOptions.request=(input,init)=>{const token=new URLSearchParams(String(init?.body)).get('app_auth_token'),f=t20Cases.find(v=>v.s.ali.token===token);return f?f.s.ali.request(input,init):previousResolutionRequest(input,init);};
 const api = await createApplication({alipay:new AlipayPay(channelAlipayOptions),wechatPay:new WechatPay(channelWechatOptions),simulationEnabled:true, db: connection.db, encryptionKey, mode: 'development', adminOrigin: 'http://127.0.0.1:5183', ownerOrigin: 'http://127.0.0.1:5184', loginRateLimit: 200 });
 api.getHttpAdapter().post('/__test_wechat',async(req,res)=>{
  if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
@@ -91,6 +107,17 @@ api.getHttpAdapter().post('/__test_mixed',async(req,res)=>{
  if(action!=='paid'){res.status(400).end();return;}const id=attemptId.replaceAll('-','');provider.succeed(id);let r:Response;
  if(channel==='wechat'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('content-type','application/json');r=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});}
  else r=await fetch('http://127.0.0.1:3110/api/payments/alipay/callback',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:mixedAli.ali.notification(id).toString()});
+ res.status(r.ok?200:500).json({ok:r.ok});
+});
+api.getHttpAdapter().post('/__test_resolutions',async(req,res)=>{
+ if(req.headers['x-test-shutdown']!==shutdownToken){res.status(404).end();return;}
+ const {kind,channel,attemptId,action}=req.body||{},f=t20Cases.find(v=>v.kind===kind);
+ if(!f||!['wechat','alipay'].includes(channel)||typeof attemptId!=='string'||!/^[a-f0-9-]{36}$/.test(attemptId)){res.status(400).end();return;}
+ const provider=channel==='wechat'?wechatFixture:f.s.ali;
+ if(action==='unknown'){provider.unreachable=true;res.json({ok:true});return;}if(action==='reset'){provider.unreachable=false;res.json({ok:true});return;}
+ if(action!=='paid'){res.status(400).end();return;}const id=attemptId.replaceAll('-','');provider.succeed(id);let r:Response;
+ if(channel==='wechat'){const n=wechatFixture.notification(id),headers=new Headers(n.headers);headers.set('content-type','application/json');r=await fetch('http://127.0.0.1:3110/api/payments/wechat/callback',{method:'POST',headers,body:n.raw.toString()});}
+ else r=await fetch('http://127.0.0.1:3110/api/payments/alipay/callback',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:f.s.ali.notification(id).toString()});
  res.status(r.ok?200:500).json({ok:r.ok});
 });
 api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {

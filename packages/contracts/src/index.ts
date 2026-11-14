@@ -100,7 +100,7 @@ export const createWalkInInput = z.object({
 }).strict();
 export type CreateWalkInInput = z.infer<typeof createWalkInInput>;
 export interface ServiceOrderItem { lineNumber:number;serviceId:string;serviceVersion:number;name:string;unitPriceFen:string;quantity:number;lineTotalFen:string;payableFen:string }
-export interface ServiceOrder {mixedPlanState?:string|null;mixedPlanId?:string|null;mixedReceiptId?:string|null; paymentMode?:'simulation'|'wechat'|'alipay'|null; paymentAttemptId?:string|null;paymentReceiptId?:string|null; id:string;storeId:string;customerType:'walk_in'|'member';memberId?:string|null;storedValueReceiptId?:string|null;storedValuePlanId?:string|null;benefitKind?:'stored_value'|'punch_card'|null;settledValueFen?:string|null;cardUses?:number|null;status:'draft'|'completed';totalFen:string;originalTotalFen:string;pricingVersion:number;approvals:PriceApproval[];serviceStaff:{id:string;name:string};items:ServiceOrderItem[];createdBy:string;openedAt:string;cashReceiptId:string|null;waiverReceiptId:string|null;serviceOccurredAt:string|null;completedAt:string|null }
+export interface ServiceOrder {mixedPlanState?:string|null;mixedPlanId?:string|null;mixedReceiptId?:string|null; paymentMode?:'simulation'|'wechat'|'alipay'|null; paymentAttemptId?:string|null;paymentReceiptId?:string|null; id:string;storeId:string;customerType:'walk_in'|'member';memberId?:string|null;storedValueReceiptId?:string|null;storedValuePlanId?:string|null;benefitKind?:'stored_value'|'punch_card'|null;settledValueFen?:string|null;cardUses?:number|null;status:'draft'|'completed'|'cancelled';abandonment?:{at:string;reason:string};totalFen:string;originalTotalFen:string;pricingVersion:number;approvals:PriceApproval[];serviceStaff:{id:string;name:string};items:ServiceOrderItem[];createdBy:string;openedAt:string;cashReceiptId:string|null;waiverReceiptId:string|null;serviceOccurredAt:string|null;completedAt:string|null }
 export const settleCashInput=z.object({requestId:z.uuid(),amountFen:z.string().regex(/^[1-9]\d{0,12}$/),cashReceived:z.literal(true),serviceOccurredAt:z.iso.datetime({offset:true}),expectedPricingVersion:z.int().min(1).default(1)}).strict();
 export type SettleCashInput=z.input<typeof settleCashInput>;
 export interface CashReceipt {
@@ -136,6 +136,7 @@ export interface CashRefundRequest {
 }
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
+  fundHandling?:{unappliedBookedFen:string;currentUnappliedFen:string;currentUnappliedCount:number;refundPendingFen:string;simulationUnappliedFen:string;abandonedOrderCount:number};
   mixed?:{completedAmountFen:string;storedFen:string;supplementFen:string;count:number;unappliedSupplementFen:string;frozenPrincipalFen:string;frozenBonusFen:string;pendingCount:number};
   alipayPayments?:{amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;pendingCount:number};
   channelPrepayments?:{channel:'wechat'|'alipay';purpose:'stored_value'|'punch_card';amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;issuedPrincipalFen:string;issuedBonusFen:string;issuedUses:number;pendingCount:number}[];
@@ -156,3 +157,5 @@ export interface DailySummary {
 
 
 export * from './payments';
+
+export * from './resolutions';

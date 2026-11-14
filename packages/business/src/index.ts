@@ -203,3 +203,5 @@ export {WechatPay,type WechatPayOptions,type WechatPayProfile,type WechatPayment
 export {AlipayPay,type AlipayOptions,type AlipayProfile,type AlipayContext} from './alipay-pay';
 
 export {MixedSettlements} from './mixed-settlements';
+
+export {PaymentResolutions} from './payment-resolutions';

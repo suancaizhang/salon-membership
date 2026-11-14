@@ -3,8 +3,8 @@ import type {Database} from '@salon/db';
 import {MixedSettlements,OrderAdjustments} from '@salon/business';
 import type {SupplementMethod} from '@salon/contracts';
 import {purchaseFixture} from './channel-purchases-fixture';
-export async function mixedFixture(db:Database,key:string,admin:string,method:SupplementMethod='cash',settings:{principal?:string;bonus?:string;total?:string;identity?:string;reference?:string;subMerchantId?:string;sellerId?:string}={}){
- const s=await purchaseFixture(db,key,admin,method==='wechat'?'wechat':'alipay','stored_value',{storeName:'T19'+({cash:'现金',external:'外部',wechat:'微信',alipay:'支付宝'}[method])+'混合结算协议测试店',configure:false,price:settings.principal||'5000',bonus:settings.bonus||'0',offerName:'本店适用储值',identity:settings.identity,reference:settings.reference,subMerchantId:settings.subMerchantId,sellerId:settings.sellerId});
+export async function mixedFixture(db:Database,key:string,admin:string,method:SupplementMethod='cash',settings:{storeName?:string;principal?:string;bonus?:string;total?:string;identity?:string;reference?:string;subMerchantId?:string;sellerId?:string}={}){
+ const s=await purchaseFixture(db,key,admin,method==='wechat'?'wechat':'alipay','stored_value',{storeName:settings.storeName||'T19'+({cash:'现金',external:'外部',wechat:'微信',alipay:'支付宝'}[method])+'混合结算协议测试店',configure:false,price:settings.principal||'5000',bonus:settings.bonus||'0',offerName:'本店适用储值',identity:settings.identity,reference:settings.reference,subMerchantId:settings.subMerchantId,sellerId:settings.sellerId});
  const reservation=await s.topups.reserve(s.owner,s.store.id,s.p.id,{requestId:randomUUID(),snapshotHash:s.p.snapshotHash});const r=await s.topups.receive(s.owner,s.store.id,reservation.id,{requestId:randomUUID(),amountFen:s.offer.priceFen,cashReceived:true,receivedAt:new Date().toISOString()});
  if(method==='wechat'||method==='alipay')await s.payments.configure(admin,s.store.id,{...s.config,requestId:randomUUID(),purpose:'service',prepayVerified:undefined});
  const staff=await s.orders.saveServiceStaff(s.owner,s.store.id,{requestId:randomUUID(),staffId:randomUUID(),expectedVersion:0,name:'补款服务师傅',active:true});

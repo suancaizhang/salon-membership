@@ -1,3 +1,4 @@
+import {PaymentResolutions} from '@salon/business';
 import {MixedSettlements} from '@salon/business';
 import type {AlipayPay} from '@salon/business';
 import 'reflect-metadata';
@@ -78,8 +79,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T19' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T19', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T20' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T20', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -562,6 +563,24 @@ class OwnerPaymentsController {
  @Post('payments/:id/:op') @HttpCode(200) command(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Param('op') op:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.payments.command(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),z.enum(['query','close']).parse(op),paymentCommandInput.parse(b).requestId,true);}
 }
 @Controller('api/merchant/stores/:storeId')
+class MerchantPaymentResolutionsController {
+ constructor(@Inject(PaymentResolutions) private readonly resolutions:PaymentResolutions){}
+ @Get('payment-worklist') list(@Req() r:Request,@Param('storeId') s:string){return this.resolutions.list(merchantToken(r),uuid.parse(s));}
+ @Get('payment-worklist/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.resolutions.get(merchantToken(r),uuid.parse(s),uuid.parse(id));}
+ @Post('orders/:id/abandonment') @HttpCode(200) abandon(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.resolutions.abandonDraft(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+ @Post('payment-resolutions/:id') @HttpCode(200) resolve(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.resolutions.resolve(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+ @Post('payment-funds/:id/handling') @HttpCode(200) handle(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.resolutions.recordCase(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+}
+@Controller('api/merchant/owner/stores/:storeId')
+class OwnerPaymentResolutionsController {
+ constructor(@Inject(PaymentResolutions) private readonly resolutions:PaymentResolutions,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get('payment-worklist') list(@Req() r:Request,@Param('storeId') s:string){return this.resolutions.list(ownerToken(r,this.options),uuid.parse(s),true);}
+ @Get('payment-worklist/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.resolutions.get(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),true);}
+ @Post('orders/:id/abandonment') @HttpCode(200) abandon(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.resolutions.abandonDraft(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
+ @Post('payment-resolutions/:id') @HttpCode(200) resolve(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.resolutions.resolve(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
+ @Post('payment-funds/:id/handling') @HttpCode(200) handle(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.resolutions.recordCase(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
+}
+@Controller('api/merchant/stores/:storeId')
 class MerchantMixedController {
  constructor(@Inject(MixedSettlements) private readonly mixed:MixedSettlements,@Inject(Payments) private readonly payments:Payments){}
  @Get('mixed-settlements') list(@Req() r:Request,@Param('storeId') s:string){return this.mixed.list(merchantToken(r),uuid.parse(s));}
@@ -614,9 +633,10 @@ export async function createApplication(options: ApplicationOptions) {
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   const payments=new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay});
-  @Module({ controllers: [MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
+  @Module({ controllers: [MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Payments, useValue: payments },
+    {provide:PaymentResolutions,useFactory:(mixed:MixedSettlements,purchases:PurchaseAgreements)=>new PaymentResolutions({db:options.db,onboarding,payments,mixed,purchases}),inject:[MixedSettlements,PurchaseAgreements]},
     {provide:MixedSettlements,useValue:new MixedSettlements({db:options.db,onboarding,encryptionKey:options.encryptionKey,payments})},
     { provide: Onboarding, useValue: onboarding },
     { provide: OwnerManagement, useValue: new OwnerManagement({ db: options.db, onboarding }) },
@@ -659,7 +679,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T19 与 W01 店主管理接口').setVersion('0.20.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T20 与 W01 店主管理接口').setVersion('0.21.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }
