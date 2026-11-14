@@ -1,0 +1,13 @@
+import {expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {WechatProtocolFixture} from './wechat-pay-fixture';
+import type {WechatPaymentContext} from '../packages/business/src/wechat-pay';
+import {AlipayProtocolFixture} from './alipay-pay-fixture';
+import type {AlipayContext} from '../packages/business/src/alipay-pay';
+it('微信退款申请受理后仍需查询，丢响应查询同号可恢复且不重退，错误金额不确认为成功',async()=>{
+ const f=new WechatProtocolFixture(),storeId=randomUUID(),id=randomUUID(),g=f.gateway(storeId),ctx={attempt:{id,storeId,merchantReference:'WX-pilot',amountFen:'8000'},binding:g.binding('WX-pilot',storeId),payerOpenid:'original-payer',prepayId:null,expiresAt:new Date(Date.now()+900000).toISOString(),description:'退款原服务'} as WechatPaymentContext;
+ await g.create(ctx);f.succeed(id.replaceAll('-',''));const r={id:randomUUID(),transactionId:'WXTXN'+id.replaceAll('-',''),amountFen:'4000',totalFen:'8000',reason:'核对原服务和退款本人，原路退回'};expect((await g.refund(ctx,r)).state).toBe('pending');expect((await g.queryRefund(ctx,r)).state).toBe('succeeded');f.refundOverride={amount:{refund:3999,total:8000,currency:'CNY'}};await expect(g.queryRefund(ctx,r)).rejects.toMatchObject({code:'REFUND_RESPONSE_MISMATCH'});f.refundOverride=undefined;f.refundBehavior='lost_success';const next={...r,id:randomUUID()};await expect(g.refund(ctx,next)).rejects.toThrow();expect((await g.queryRefund(ctx,next)).state).toBe('succeeded');expect(f.refunds.size).toBe(2);
+});
+it('支付宝原交易与原请求号签名绑定，10000或fund_change=N不能当成功，错误商户和签名拒绝',async()=>{
+ const f=new AlipayProtocolFixture(),s=randomUUID(),id=randomUUID(),g=f.gateway(s),ctx={attempt:{id,storeId:s,merchantReference:'ALI-pilot',amountFen:'8000'},binding:g.binding('ALI-pilot',s),expiresAt:new Date(Date.now()+900000).toISOString(),subject:'原退款协议服务',canPrepare:true,qrCode:null} as AlipayContext;await g.create(ctx);f.succeed(id.replaceAll('-',''));const r={id:randomUUID(),transactionId:'ALITXN'+id.replaceAll('-',''),amountFen:'4000',totalFen:'8000',reason:'原服务退款协议核验'};f.refundBehavior='processing';expect((await g.refund(ctx,r)).state).toBe('unknown');f.refundOverride={refund_status:undefined};expect((await g.queryRefund(ctx,r)).state).toBe('unknown');f.refundOverride={refund_status:'REFUND_SUCCESS',seller_id:'2088000000009999'};await expect(g.queryRefund(ctx,r)).rejects.toMatchObject({code:'REFUND_RESPONSE_MISMATCH'});f.refundOverride={refund_status:'REFUND_SUCCESS',refund_amount:'39.99'};await expect(g.queryRefund(ctx,r)).rejects.toMatchObject({code:'REFUND_RESPONSE_MISMATCH'});f.refundOverride={refund_status:'REFUND_SUCCESS'};expect((await g.queryRefund(ctx,r)).state).toBe('succeeded');f.badSignature=true;await expect(g.queryRefund(ctx,r)).rejects.toMatchObject({code:'ALIPAY_SIGNATURE_INVALID'});
+});

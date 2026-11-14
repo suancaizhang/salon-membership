@@ -2,6 +2,7 @@ import {createHash,createPrivateKey,createPublicKey,sign,verify,type KeyObject} 
 import {z} from 'zod';
 import type {AlipayBinding,AlipayObservation,PaymentAttempt} from '@salon/contracts';
 import {BusinessError} from './index';
+import type {RefundProviderRequest,RefundObservation} from './refund-provider';
 export interface AlipayProfile {reference:string;storeId:string;sellerId:string;appAuthToken:string;previousAppAuthTokens?:string[];prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface AlipayOptions {appId:string;privateKey:string;alipayPublicKeys:string[];notifyUrl:string;profiles:AlipayProfile[];request?:typeof fetch;now?:()=>Date}
 export interface AlipayContext {attempt:PaymentAttempt;binding:AlipayBinding;expiresAt:string;subject:string;canPrepare:boolean;qrCode:string|null}
@@ -50,4 +51,11 @@ export class AlipayPay {
  verifyCallback(raw:Buffer):AlipayObservation {let params:Record<string,string>;try{const decoded=new TextDecoder('utf-8',{fatal:true}).decode(raw),form=new URLSearchParams(decoded);params={};for(const[k,v]of form){if(Object.hasOwn(params,k)||!k||k==='__proto__'||k.length>128)throw new Error();Object.defineProperty(params,k,{value:v,enumerable:true});}}catch{throw new BusinessError('ALIPAY_NOTIFY_INVALID','支付宝通知编码或参数无效',400);}
   if(params.sign_type!=='RSA2'||params.charset?.toLowerCase()!=='utf-8'||!params.sign||!this.verified(alipaySignContent(params,true),params.sign))throw new BusinessError('ALIPAY_SIGNATURE_INVALID','支付宝通知验签失败',400);if(params.notify_type!=='trade_status_sync'||!params.notify_id||params.notify_id.length>128||!params.app_id||!params.seller_id)throw new BusinessError('ALIPAY_NOTIFY_INVALID','支付宝通知绑定资料不完整',400);return this.observation(params,'alipay:callback:'+sha(params.notify_id));
  }
+ private refundEvent(ctx:AlipayContext,r:RefundProviderRequest,p:Record<string,unknown>,query:boolean):RefundObservation {
+  const id=r.id.replaceAll('-',''),state=p.code!=='10000'?'unknown':query?p.refund_status==='REFUND_SUCCESS'?'succeeded':'unknown':p.fund_change==='Y'?'succeeded':'unknown',amount=query?p.refund_amount:p.refund_fee;
+  if(p.code==='10000'&&(p.trade_no!==r.transactionId||p.out_trade_no!==ctx.attempt.id.replaceAll('-','')||query&&p.out_request_no!==id||amount===undefined||alipayAmountFen(amount)!==r.amountFen||p.total_amount!==undefined&&alipayAmountFen(p.total_amount)!==r.totalFen||p.app_id!==undefined&&p.app_id!==ctx.binding.appId||p.seller_id!==undefined&&p.seller_id!==ctx.binding.sellerId))throw new BusinessError('REFUND_RESPONSE_MISMATCH','支付宝退款与原交易、请求号、金额或商户不符，保留未决',502);
+  return {itemId:r.id,channel:'alipay',state,outRefundNo:id,outTradeNo:ctx.attempt.id.replaceAll('-',''),transactionId:r.transactionId,amountFen:r.amountFen,totalFen:r.totalFen,providerRefundId:state==='succeeded'?r.transactionId+':'+id:null,rawState:String(p.refund_status||p.sub_code||p.code),message:state==='succeeded'?'支付宝确认本次原路退款成功':'支付宝退款结果未确认，请查原请求号',...(p.sub_code==='ACQ.REFUND_NOT_EXIST'?{notFound:true}:{}),...(state==='succeeded'?{refundAt:p.gmt_refund_pay?paidTime(p.gmt_refund_pay):this.now().toISOString()}:{}),appId:ctx.binding.appId,sellerId:ctx.binding.sellerId};
+ }
+ async refund(ctx:AlipayContext,r:RefundProviderRequest){const fen=BigInt(r.amountFen),p=await this.call('alipay.trade.refund',ctx,{trade_no:r.transactionId,out_request_no:r.id.replaceAll('-',''),refund_amount:(fen/100n).toString()+'.'+(fen%100n).toString().padStart(2,'0'),refund_reason:r.reason.slice(0,80)});return this.refundEvent(ctx,r,p,false);}
+ async queryRefund(ctx:AlipayContext,r:RefundProviderRequest){const p=await this.call('alipay.trade.fastpay.refund.query',ctx,{trade_no:r.transactionId,out_request_no:r.id.replaceAll('-',''),query_options:['gmt_refund_pay']});return this.refundEvent(ctx,r,p,true);}
 }

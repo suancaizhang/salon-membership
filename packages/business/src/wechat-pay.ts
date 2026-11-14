@@ -2,6 +2,7 @@ import {createDecipheriv,createHash,createPrivateKey,createPublicKey,randomBytes
 import {z} from 'zod';
 import type {PaymentAttempt,WechatBinding,WechatObservation,WechatPaymentParameters} from '@salon/contracts';
 import {BusinessError} from './index';
+import type {RefundProviderRequest,RefundObservation} from './refund-provider';
 
 export interface WechatPayProfile {reference:string;storeId:string;subMerchantId:string;prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface WechatPayOptions {appId:string;merchantId:string;certificateSerial:string;privateKey:string;apiV3Key:string;verificationKeys:Record<string,string>;notifyUrl:string;profiles:WechatPayProfile[];request?:typeof fetch;now?:()=>Date}
@@ -81,4 +82,22 @@ export class WechatPay {
   const timeStamp=String(Math.floor(this.now().getTime()/1000)),nonceStr=this.nonce(),value='prepay_id='+prepayId;
   return {appId:this.options.appId,timeStamp,nonceStr,package:value,signType:'RSA',paySign:this.signature(`${this.options.appId}\n${timeStamp}\n${nonceStr}\n${value}\n`)};
  }
+ private refundBinding(ctx:WechatPaymentContext){const b=this.binding(ctx.attempt.merchantReference,ctx.attempt.storeId);if(b.spAppId!==ctx.binding.spAppId||b.spMerchantId!==ctx.binding.spMerchantId||b.subMerchantId!==ctx.binding.subMerchantId)throw new BusinessError('REFUND_BINDING_CHANGED','原微信收款商户材料不可用，请核实原路退款',409);}
+ private refundObservation(body:unknown,r:RefundProviderRequest,ctx?:WechatPaymentContext):RefundObservation {
+  const p=z.object({out_refund_no:z.string(),out_trade_no:z.string(),transaction_id:z.string(),refund_id:z.string().min(1),status:z.enum(['SUCCESS','CLOSED','PROCESSING','ABNORMAL']),success_time:z.iso.datetime({offset:true}).optional(),sub_mchid:z.string().optional(),mchid:z.string().optional(),amount:z.object({refund:z.number().int().positive(),total:z.number().int().positive(),currency:z.literal('CNY')})}).parse(body);
+  if(p.out_refund_no!==outTradeNo(r.id)||p.transaction_id!==r.transactionId||String(p.amount.refund)!==r.amountFen||String(p.amount.total)!==r.totalFen||ctx&&(p.out_trade_no!==outTradeNo(ctx.attempt.id)||p.sub_mchid!==undefined&&p.sub_mchid!==ctx.binding.subMerchantId||p.mchid!==undefined&&p.mchid!==ctx.binding.spMerchantId)||p.status==='SUCCESS'&&!p.success_time)throw new BusinessError('REFUND_RESPONSE_MISMATCH','微信退款与原交易、金额或商户不符，保留未决',502);
+  return {itemId:r.id,channel:'wechat',state:p.status==='SUCCESS'?'succeeded':p.status==='PROCESSING'?'pending':p.status==='CLOSED'?'failed':'manual_attention',outRefundNo:p.out_refund_no,outTradeNo:p.out_trade_no,transactionId:p.transaction_id,amountFen:String(p.amount.refund),totalFen:String(p.amount.total),providerRefundId:p.refund_id,rawState:p.status,message:({SUCCESS:'微信确认本笔原路退款已退妥',PROCESSING:'微信退款仍在处理中，请等待可信结果',CLOSED:'微信确认原退款已关闭，请保留原号核实后续处理',ABNORMAL:'微信原路退款异常，请保留原退款号并核实人工处理凭据'})[p.status],...(p.success_time?{refundAt:new Date(p.success_time).toISOString()}:{}),merchantId:ctx?.binding.spMerchantId||p.mchid,subMerchantId:ctx?.binding.subMerchantId||p.sub_mchid};
+ }
+ async refund(ctx:WechatPaymentContext,r:RefundProviderRequest):Promise<RefundObservation>{
+  this.refundBinding(ctx);const {status,body}=await this.call('POST','/v3/refund/domestic/refunds',{sub_mchid:ctx.binding.subMerchantId,transaction_id:r.transactionId,out_refund_no:outTradeNo(r.id),reason:[...r.reason].slice(0,24).join(''),notify_url:this.options.notifyUrl.replace(/\/callback$/,'/refund-callback'),amount:{refund:Number(r.amountFen),total:Number(r.totalFen),currency:'CNY'}});
+  if(status!==200)throw new BusinessError('REFUND_REQUEST_UNKNOWN','微信退款申请未确认，请查询原退款号',503);const e=this.refundObservation(body,r,ctx);return {...e,state:e.state==='succeeded'?'pending':e.state,message:'退款申请已受理，等待查询或可信通知确认最终结果'};
+ }
+ async queryRefund(ctx:WechatPaymentContext,r:RefundProviderRequest):Promise<RefundObservation>{
+  this.refundBinding(ctx);const {status,body}=await this.call('GET',`/v3/refund/domestic/refunds/${outTradeNo(r.id)}?sub_mchid=${encodeURIComponent(ctx.binding.subMerchantId)}`);
+  if(status!==200){if(status===404&&(body as {code?:string})?.code==='RESOURCE_NOT_EXISTS')return {itemId:r.id,channel:'wechat',state:'unknown',outRefundNo:outTradeNo(r.id),outTradeNo:outTradeNo(ctx.attempt.id),transactionId:r.transactionId,amountFen:r.amountFen,totalFen:r.totalFen,providerRefundId:null,rawState:'NOT_FOUND',message:'原退款号尚未查询到，可按原号重试',notFound:true};throw new BusinessError('REFUND_QUERY_UNKNOWN','微信退款查询未确认，请保留原退款号',503);}return this.refundObservation(body,r,ctx);
+ }
+ verifyRefundCallback(raw:Buffer,headers:Headers){
+  this.verify(raw,headers);try{const n=z.object({id:z.string(),event_type:z.enum(['REFUND.SUCCESS','REFUND.ABNORMAL','REFUND.CLOSED']),resource_type:z.literal('encrypt-resource'),resource:z.object({algorithm:z.literal('AEAD_AES_256_GCM'),ciphertext:z.string(),nonce:z.string(),associated_data:z.string().default('')})}).parse(JSON.parse(raw.toString('utf8'))),encrypted=Buffer.from(n.resource.ciphertext,'base64'),d=createDecipheriv('aes-256-gcm',Buffer.from(this.options.apiV3Key),Buffer.from(n.resource.nonce));d.setAuthTag(encrypted.subarray(-16));d.setAAD(Buffer.from(n.resource.associated_data));const body=JSON.parse(Buffer.concat([d.update(encrypted.subarray(0,-16)),d.final()]).toString('utf8'));if(body.refund_status!==n.event_type.slice(7)||!/^[a-f0-9]{32}$/.test(body.out_refund_no))throw new Error();return {itemId:attemptId(body.out_refund_no),body:{...body,status:body.refund_status},eventId:n.id};}catch{throw new BusinessError('REFUND_NOTIFICATION_INVALID','微信退款通知无法解密或绑定',400);}
+ }
+ refundCallbackObservation(body:unknown,r:RefundProviderRequest,ctx:WechatPaymentContext){const b=body as {mchid?:string;sub_mchid?:string};if(b.mchid!==ctx.binding.spMerchantId||b.sub_mchid!==ctx.binding.subMerchantId)throw new BusinessError('REFUND_RESPONSE_MISMATCH','微信退款通知商户不符',400);return this.refundObservation(body,r,ctx);}
 }

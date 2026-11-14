@@ -192,7 +192,7 @@ export class Payments {
    if(old){if(old.request_hash!==hash)throw new BusinessError('IDEMPOTENCY_CONFLICT','支付请求编号已用于不同内容',409);return this.present(old);}
    const p=await new PurchaseAgreements(this.options).readInTransaction(tx,storeId,purchaseId),purpose=p.snapshot.offer.kind;
    if(p.snapshotHash!==input.snapshotHash)throw new BusinessError('AGREEMENT_CHANGED','请重新核对原购买约定',409);
-   if((await tx.execute(sql`SELECT id FROM payment_fund_records WHERE store_id=${storeId} AND root_id=salon_purchase_resolution_root(${storeId},${purchaseId}) AND NOT salon_fund_applied(id) LIMIT 1`)).rows.length)throw new BusinessError('UNAPPLIED_FUNDS','原购卡流程存在已收未应用款，请先处理该笔资金',409);
+   if((await tx.execute(sql`SELECT id FROM payment_fund_records WHERE store_id=${storeId} AND root_id=salon_purchase_resolution_root(${storeId},${purchaseId}) AND NOT salon_fund_applied(id) AND salon_fund_outstanding(id)>0 LIMIT 1`)).rows.length)throw new BusinessError('UNAPPLIED_FUNDS','原购卡流程存在已收未应用款，请先处理该笔资金',409);
    const cap=(await tx.execute<{version:number;status:string;merchant_reference:string;prepay_verified:boolean;wechat_binding:WechatBinding|null;alipay_binding:AlipayBinding|null}>(sql`SELECT * FROM payment_capabilities WHERE store_id=${storeId} AND channel=${input.channel} AND purpose=${purpose} ORDER BY version DESC LIMIT 1`)).rows[0];
    if(!cap||cap.status!==input.channel||!cap.prepay_verified)throw new BusinessError('CHANNEL_PREPAY_UNAVAILABLE','本店尚未独立开通此渠道的本类预付业务',409);
    const binding=input.channel==='wechat'?this.live().binding(cap.merchant_reference,storeId,purpose):this.ali().binding(cap.merchant_reference,storeId,purpose),pinned=input.channel==='wechat'?cap.wechat_binding:cap.alipay_binding;
@@ -304,7 +304,7 @@ export class Payments {
  }
 }
 export async function assertNoActivePayment(tx:Transaction,storeId:string,orderId:string) {
- if((await tx.execute(sql`SELECT id FROM payment_fund_records WHERE store_id=${storeId} AND root_id=${orderId} AND NOT salon_fund_applied(id) LIMIT 1`)).rows.length)throw new BusinessError('UNAPPLIED_FUNDS','原服务流程有已收未应用款，请先处理该笔资金，不能另行收款或扣权益',409);
+ if((await tx.execute(sql`SELECT id FROM payment_fund_records WHERE store_id=${storeId} AND root_id=${orderId} AND NOT salon_fund_applied(id) AND salon_fund_outstanding(id)>0 LIMIT 1`)).rows.length)throw new BusinessError('UNAPPLIED_FUNDS','原服务流程有已收未应用款，请先处理该笔资金，不能另行收款或扣权益',409);
  if((await tx.execute(sql`SELECT m.id FROM mixed_settlements m JOIN orders o ON o.store_id=m.store_id AND o.mixed_plan_id=m.id WHERE o.store_id=${storeId} AND o.id=${orderId} AND m.state NOT IN ('cancelled','completed')`)).rows.length)throw new BusinessError('MIXED_ACTIVE','原混合结算及储值冻结未结束，不能另行收款或改价',409);
  if((await tx.execute(sql`SELECT a.id FROM orders o JOIN payment_attempts a ON a.store_id=o.store_id AND a.id=o.payment_attempt_id WHERE o.store_id=${storeId} AND o.id=${orderId} AND a.state NOT IN ('failed','closed')`)).rows.length) throw new BusinessError('PAYMENT_UNRESOLVED','渠道支付尚未确认未收款，请先查单或确认关闭',409);
 }

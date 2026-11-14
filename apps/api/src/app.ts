@@ -1,3 +1,4 @@
+import {ChannelRefunds} from '@salon/business';
 import {PaymentResolutions} from '@salon/business';
 import {MixedSettlements} from '@salon/business';
 import type {AlipayPay} from '@salon/business';
@@ -79,8 +80,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T20' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T20', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T21' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T21', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -610,6 +611,39 @@ class CustomerMixedController {
  @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.mixed.customerGet(merchantToken(r),uuid.parse(s),uuid.parse(id));}
  @Post(':id/confirmation') @HttpCode(200) confirm(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.mixed.confirm(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
 }
+@Controller('api/merchant/owner/stores/:storeId')
+class OwnerChannelRefundsController {
+ constructor(@Inject(ChannelRefunds) private readonly refunds:ChannelRefunds,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get('channel-refund-target/:kind/:id') target(@Req() r:Request,@Param('storeId') s:string,@Param('kind') k:string,@Param('id') id:string){return this.refunds.target(ownerToken(r,this.options),uuid.parse(s),z.enum(['service','fund','card']).parse(k),uuid.parse(id));}
+ @Get('channel-refunds') list(@Req() r:Request,@Param('storeId') s:string){return this.refunds.list(ownerToken(r,this.options),uuid.parse(s));}
+ @Get('channel-refunds/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.refunds.get(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id));}
+ @Post('channel-refunds') @HttpCode(200) create(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.refunds.create(ownerToken(r,this.options),uuid.parse(s),b);}
+ @Post('channel-refunds/:id/command') @HttpCode(200) command(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.refunds.command(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b);}
+ @Post('channel-refund-items/:id/note') @HttpCode(200) note(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.refunds.note(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b);}
+ @Post('channel-refund-items/:id/manual-payment') @HttpCode(200) manual(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.refunds.note(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,true);}
+}
+@Controller('api/merchant/stores/:storeId')
+class MerchantChannelRefundsController {
+ constructor(@Inject(ChannelRefunds) private readonly refunds:ChannelRefunds){}
+ @Get('channel-refund-target/:kind/:id') target(@Req() r:Request,@Param('storeId') s:string,@Param('kind') k:string,@Param('id') id:string){return this.refunds.target(merchantToken(r),uuid.parse(s),z.enum(['service','fund','card']).parse(k),uuid.parse(id));}
+ @Get('channel-refunds') list(@Req() r:Request,@Param('storeId') s:string){return this.refunds.list(merchantToken(r),uuid.parse(s));}
+ @Get('channel-refunds/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.refunds.get(merchantToken(r),uuid.parse(s),uuid.parse(id));}
+ @Post('channel-refunds') @HttpCode(200) create(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){return this.refunds.create(merchantToken(r),uuid.parse(s),b);}
+ @Post('channel-refunds/:id/command') @HttpCode(200) command(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.refunds.command(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+ @Post('channel-refund-items/:id/note') @HttpCode(200) note(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.refunds.note(merchantToken(r),uuid.parse(s),uuid.parse(id),b);}
+ @Post('channel-refund-items/:id/manual-payment') @HttpCode(200) manual(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.refunds.note(merchantToken(r),uuid.parse(s),uuid.parse(id),b,true);}
+}
+@Controller('api/customer/stores/:storeId')
+class CustomerChannelRefundsController {
+ constructor(@Inject(ChannelRefunds) private readonly refunds:ChannelRefunds){}
+ @Get('channel-refunds') list(@Req() r:Request,@Param('storeId') s:string){return this.refunds.customerList(merchantToken(r),uuid.parse(s));}
+ @Get('channel-refunds/:id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.refunds.customerList(merchantToken(r),uuid.parse(s),uuid.parse(id));}
+}
+@Controller('api/payments')
+class RefundCallbacksController {
+ constructor(@Inject(ChannelRefunds) private readonly refunds:ChannelRefunds){}
+ @Post('wechat/refund-callback') @HttpCode(204) async callback(@Req() r:Request & {rawBody?:Buffer}){const headers=new Headers();for(const key of ['wechatpay-serial','wechatpay-timestamp','wechatpay-nonce','wechatpay-signature'])if(typeof r.headers[key]==='string')headers.set(key,r.headers[key]);await this.refunds.wechatCallback(r.rawBody||Buffer.alloc(0),headers);}
+}
 @Controller('api/payments')
 class PaymentCallbacksController {
  constructor(@Inject(Payments) private readonly payments:Payments){}
@@ -633,9 +667,10 @@ export async function createApplication(options: ApplicationOptions) {
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   const payments=new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay});
-  @Module({ controllers: [MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
+  @Module({ controllers: [OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
     { provide: Payments, useValue: payments },
+    {provide:ChannelRefunds,useValue:new ChannelRefunds({db:options.db,onboarding,encryptionKey:options.encryptionKey,wechat:options.wechatPay,alipay:options.alipay})},
     {provide:PaymentResolutions,useFactory:(mixed:MixedSettlements,purchases:PurchaseAgreements)=>new PaymentResolutions({db:options.db,onboarding,payments,mixed,purchases}),inject:[MixedSettlements,PurchaseAgreements]},
     {provide:MixedSettlements,useValue:new MixedSettlements({db:options.db,onboarding,encryptionKey:options.encryptionKey,payments})},
     { provide: Onboarding, useValue: onboarding },
@@ -679,7 +714,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T20 与 W01 店主管理接口').setVersion('0.21.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T21 与 W01 店主管理接口').setVersion('0.22.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

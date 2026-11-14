@@ -9,6 +9,8 @@ export class AlipayProtocolFixture {
  constructor(sellerId='2088000000000017'){this.sellerId=sellerId;}
  readonly requests:{method:string;params:Record<string,string>;biz:Record<string,unknown>}[]=[];
  readonly orders=new Map<string,Record<string,unknown>>();
+ readonly refunds=new Map<string,Record<string,unknown>>();
+ refundBehavior:'success'|'processing'|'lost_success'|'failure'='success';refundOverride?:Record<string,unknown>;
  createBehavior:'pending'|'paid_timeout'|'pending_timeout'|'callback_first'='pending';
  unreachable=false;badSignature=false;closeUnknown=false;loseQueriesAfterCreate=false;queryOverride?:Record<string,unknown>;onSuccess?:(raw:Buffer)=>Promise<void>;
  options(storeId:string):AlipayOptions{return {appId:this.appId,privateKey:merchant.privateKey.export({type:'pkcs8',format:'pem'}).toString(),alipayPublicKeys:[platform.publicKey.export({type:'spki',format:'pem'}).toString()],notifyUrl:'https://salon.example/api/payments/alipay/callback',profiles:[{reference:'ALI-pilot',storeId,sellerId:this.sellerId,appAuthToken:this.token}],request:this.request};}
@@ -19,6 +21,12 @@ export class AlipayProtocolFixture {
   if(this.unreachable)throw new Error('fixture unreachable');if(String(input)!=='https://openapi.alipay.com/gateway.do'||init?.method!=='POST')throw new Error('unexpected gateway');const params=Object.fromEntries(new URLSearchParams(String(init.body))),method=params.method;
   if(params.app_id!==this.appId||params.app_auth_token!==this.token||params.sign_type!=='RSA2'||!verify('RSA-SHA256',Buffer.from(protocolMessage(params)),merchant.publicKey,Buffer.from(params.sign,'base64')))throw new Error('invalid signed request');
   const biz=JSON.parse(params.biz_content);this.requests.push({method,params,biz});const id=biz.out_trade_no;let order=this.orders.get(id);
+  if(method==='alipay.trade.refund'||method==='alipay.trade.fastpay.refund.query'){
+   const refundId=biz.out_request_no;let refund=this.refunds.get(refundId);order=[...this.orders.values()].find(o=>o.trade_no===biz.trade_no);
+   if(!order)throw new Error('refund original transaction missing');
+   if(method==='alipay.trade.refund'&&!refund){if(this.refundBehavior==='failure')return this.response(method,{code:'40004',sub_code:'ACQ.SELLER_BALANCE_NOT_ENOUGH'});refund={trade_no:biz.trade_no,out_trade_no:order.out_trade_no,out_request_no:refundId,refund_fee:biz.refund_amount,refund_amount:biz.refund_amount,total_amount:order.total_amount,seller_id:this.sellerId,app_id:this.appId,gmt_refund_pay:new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace('T',' '),refund_status:this.refundBehavior==='processing'?'REFUND_PROCESSING':'REFUND_SUCCESS'};this.refunds.set(refundId,refund);if(this.refundBehavior==='lost_success')throw new Error('refund committed response lost');}
+   return this.response(method,refund?{code:'10000',...refund,fund_change:method==='alipay.trade.refund'&&refund.refund_status==='REFUND_SUCCESS'?'Y':'N',...this.refundOverride}:{code:'40004',sub_code:'ACQ.REFUND_NOT_EXIST'});
+  }
   if(method==='alipay.trade.precreate'){
    if(biz.seller_id!==this.sellerId||params.notify_url!=='https://salon.example/api/payments/alipay/callback')throw new Error('bad merchant binding');
    if(!order){order={out_trade_no:id,total_amount:biz.total_amount,trade_status:'QR_ONLY'};this.orders.set(id,order);}

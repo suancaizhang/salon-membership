@@ -205,3 +205,4 @@ export {AlipayPay,type AlipayOptions,type AlipayProfile,type AlipayContext} from
 export {MixedSettlements} from './mixed-settlements';
 
 export {PaymentResolutions} from './payment-resolutions';
+export {ChannelRefunds} from './channel-refunds';

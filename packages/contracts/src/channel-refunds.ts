@@ -1,0 +1,10 @@
+import {z} from 'zod';
+export const createChannelRefundInput=z.object({requestId:z.uuid(),kind:z.enum(['service','fund','card']),targetId:z.uuid(),amountFen:z.string().regex(/^(0|[1-9]\d{0,12})$/),snapshotHash:z.string().regex(/^[a-f0-9]{64}$/),rightsVerified:z.literal(true),reason:z.string().trim().min(8).max(300),evidence:z.string().trim().min(8).max(500)}).strict();
+export const channelRefundCommandInput=z.object({requestId:z.uuid(),action:z.enum(['submit','query'])}).strict();
+export const channelRefundNoteInput=z.object({requestId:z.uuid(),expectedVersion:z.int().nonnegative(),evidence:z.string().trim().min(8).max(500),recipient:z.string().trim().min(1).max(80).optional()}).strict();
+export const manualRefundInput=channelRefundNoteInput.extend({amountFen:z.string().regex(/^[1-9]\d{0,12}$/),recipient:z.string().trim().min(1).max(80),actualRefunded:z.literal(true),occurredAt:z.iso.datetime({offset:true})}).strict();
+export type CreateChannelRefundInput=z.infer<typeof createChannelRefundInput>;
+export interface RefundTarget {kind:'service'|'fund'|'card';targetId:string;rootId:string;title:string;totalFen:string;availableFen:string;snapshotHash:string;memberId:string|null;memberName:string|null;bonusFen:string;uses:number;basis:Record<string,unknown>}
+export interface ChannelRefundItem {id:string;method:'wechat'|'alipay'|'stored'|'cash'|'external'|'zero';fundId:string|null;amountFen:string;state:'pending'|'unknown'|'failed'|'manual_attention'|'succeeded';applicationState:'pending'|'applied'|'manual_attention';providerRefundId:string|null;refundedAt:string|null;bookedAt:string|null;message:string;version:number;events:{kind:string;message:string;at:string}[]}
+export interface ChannelRefund {id:string;number:string;storeId:string;kind:RefundTarget['kind'];targetId:string;rootId:string;title:string;memberId:string|null;amountFen:string;reason:string;evidence:string;createdAt:string;status:'pending'|'partial'|'manual_attention'|'completed';items:ChannelRefundItem[]}
+export interface ChannelRefundList {items:ChannelRefund[];hasMore:boolean;limit:number}

@@ -136,6 +136,7 @@ export interface CashRefundRequest {
 }
 export interface OwnerCashRefundList { storeId: string; items: { receipt: CashReceipt; request: CashRefundRequest | null }[]; limit: number; hasMore: boolean }
 export interface DailySummary {
+  channelRefunds?:{bankFen:string;cashFen:string;externalFen:string;storedFen:string;restoredPrincipalFen:string;restoredBonusFen:string;pendingItemCount:number};
   fundHandling?:{unappliedBookedFen:string;currentUnappliedFen:string;currentUnappliedCount:number;refundPendingFen:string;simulationUnappliedFen:string;abandonedOrderCount:number};
   mixed?:{completedAmountFen:string;storedFen:string;supplementFen:string;count:number;unappliedSupplementFen:string;frozenPrincipalFen:string;frozenBonusFen:string;pendingCount:number};
   alipayPayments?:{amountFen:string;count:number;bookedAmountFen:string;unappliedAmountFen:string;pendingCount:number};
@@ -159,3 +160,4 @@ export interface DailySummary {
 export * from './payments';
 
 export * from './resolutions';
+export * from './channel-refunds';
