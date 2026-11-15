@@ -32,3 +32,13 @@
 .reconciliation-issue { border-left:3px solid #b56d22;padding-left:12px;margin-top:16px; }
 .reconciliation .record-card { margin:16px 0; }
 .reconciliation input[type=file] { max-width:100%;display:block; }
+
+.subscription-workbench p { overflow-wrap:anywhere; }
+.subscription-actions { display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0; }
+.subscription-actions h2 { flex:1;min-width:200px; }
+.subscription-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0; }
+.subscription-field { min-width:0;display:flex;flex-direction:column;gap:6px; }
+.subscription-workbench>.ant-select { min-width:220px;max-width:100%; }
+.subscription-workbench .ant-input,.subscription-workbench .ant-select { min-width:0;width:100%; }
+.subscription-workbench .record-card { border:1px solid #dce3d8;border-radius:12px;padding:16px;margin:16px 0; }
+@media(max-width:650px) { .subscription-fields {grid-template-columns:1fr;} .subscription-workbench {padding:16px;} }

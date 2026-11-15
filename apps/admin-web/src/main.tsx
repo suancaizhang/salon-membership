@@ -1,3 +1,4 @@
+import SubscriptionWorkbench from '../../shared-web/subscription-workbench';
 import ImportAssistance from './import-assistance';
 import PaymentWorkbench from '../../shared-web/payment-workbench';
 import React, { useEffect, useState } from 'react';
@@ -23,6 +24,7 @@ const date = (value: string) => new Intl.DateTimeFormat('zh-CN', { timeZone: 'As
 
 function Workbench() {
   const { message } = App.useApp();
+  const [subscriptionStore,setSubscriptionStore]=useState<StoreSummary>();
   const [importStore,setImportStore]=useState<string>();
   const [authenticated, setAuthenticated] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -112,7 +114,7 @@ function Workbench() {
               { title: '营业状态', key: 'status', width: 110, render: () => <Tag color="gold" variant="filled">配置中</Tag> },
               { title: '店主授权', key: 'owner', width: 150, render: (_, store) => store.ownerAssigned ? <span className="assigned"><i/>店主已绑定</span> : <span className="muted">等待领取</span> },
               { title: '创建时间', key: 'created', width: 160, render: (_, store) => <span className="table-time">{date(store.createdAt)}</span> },
-              { title: '操作', key: 'action', width: 160, render: (_, store) => <><Button type="link" onClick={()=>setImportStore(store.id)}>老会员导入</Button><Button type="link" onClick={()=>setPaymentStore(store)}>渠道能力</Button>{store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button>}</> },
+              { title: '操作', key: 'action', width: 160, render: (_, store) => <><Button type="link" onClick={()=>setSubscriptionStore(store)}>软件订阅</Button><Button type="link" onClick={()=>setImportStore(store.id)}>老会员导入</Button><Button type="link" onClick={()=>setPaymentStore(store)}>渠道能力</Button>{store.ownerAssigned ? <span className="muted">已完成授权</span> : <Button type="link" onClick={() => invite(store)} disabled={loading}>授权店主</Button>}</> },
             ]}/>
         </section><section className="steps-strip"><span>开通三步</span><div><b>01</b> 创建门店</div><i>→</i><div><b>02</b> 发送授权码</div><i>→</i><div><b>03</b> 店主登录领取</div><button onClick={() => setGuide(true)}>查看指引 ↗</button></section>
         <footer className="page-footer">青禾 · 陪伴每一家认真经营的小店<span>数据按店隔离 · 操作有据可查</span></footer>
@@ -129,6 +131,7 @@ function Workbench() {
         <Button className="drawer-submit" type="primary" htmlType="submit" block size="large" loading={loading}>创建门店</Button>
       </Form>
     </Drawer>
+    <Drawer title={subscriptionStore?.name+' · 软件订阅'} open={!!subscriptionStore} closable={false} maskClosable={false} width={960} destroyOnHidden>{subscriptionStore&&<SubscriptionWorkbench key={subscriptionStore.id} storeId={subscriptionStore.id} request={request} onAccessError={showError} onClose={()=>setSubscriptionStore(undefined)}/>}</Drawer>
     <Drawer title="平台协助导入" open={importStore!==undefined} onClose={()=>setImportStore(undefined)} width={760} destroyOnHidden>{importStore!==undefined&&<ImportAssistance key={importStore} request={request} initialStoreId={importStore}/>}</Drawer>
     <Drawer title={paymentStore?.name+' · 渠道能力'} open={!!paymentStore} onClose={()=>setPaymentStore(undefined)} width={900} destroyOnHidden>{paymentStore&&<PaymentWorkbench key={paymentStore.id} storeId={paymentStore.id} platform request={request} onAccessError={showError}/>}</Drawer>
     <Modal title="把门店交给店主" open={!!invitation} onCancel={() => setInvitation(undefined)} footer={<Button type="primary" onClick={() => setInvitation(undefined)}>完成</Button>}>
