@@ -414,3 +414,12 @@ T22已实现的边界见[开发记录](29-t22-development.md)：UTF-8 CSV每批�
 使用 Matt Pocock 官方技能库的 [codebase-design](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/codebase-design/SKILL.md) 划分深模块，并使用 [to-tickets](https://github.com/mattpocock/skills/blob/5863806dd4e15c63174bee4e7515a4256792ecfa/skills/engineering/to-tickets/SKILL.md) 的纵向切片和显式依赖方法编排计划。技能库版本固定为上述提交；这些方法不是指定 TypeScript 或某种数据库的依据，具体选型来自本项目约束。
 
 此处交付技术方案和本地计划草案，不发布 tracker tickets。后续若启用任务发布，先配置任务系统与标签，再评审粒度和依赖，按所用 skill 的发布步骤进行。
+
+
+### T23 本地实现说明（2026-11-15）
+
+`Reconciliation`按上海业务日和原商户隔离账单。`reconciliation_bills`追加保留每次直取或人工文件尝试、加密原文件、SHA-256、渠道摘要和来源；微信元数据验签、签名下载后校验SHA1，支付宝通过RSA2取得HTTPS下载地址。ZIP仅在内存有界解压，校验目录、CRC、商户和日期，不将未知格式当零交易。微信ALL账单退款按申请日匹配原请求号及申请金额；实际资金视图仅使用可信退妥日。支付宝退款缺少请求号时不能猜配。
+
+实收直接读取全部可信`payment_fund_records`，包括重复或未应用款；现金、外部款、购卡与原来源退款分别统计，并保留实际日与登记日。服务按发生日，次卡价值依原本金分摊；权益日初/日末从不可变流水截止上海零点累计，包含冻结和占用，期初按系统登记时点计入。手续费及账单商户金额单列，不构成服务消费或银行到账证明。
+
+`daily_reports`按事实内容摘要保存单日修订；`daily_review_records`追加人工清点、店主已阅和差异说明，绑定原报告。服务端持有门店事务锁，复核前重新生成事实摘要，旧摘要拒绝。账单收集在网络请求前后分别核验授权，下载期间撤权不能入档。RLS仅允许本店店主读取/追加，运行角色无更新或删除历史权限，快照、复核与审计同事务。上传文件只产生核对证据，不修改付款或会员权益。当前按需取得与刷新，定时调度、真实渠道逐日账单和银行结算验收尚待部署环境。

@@ -20,3 +20,15 @@
 
 .refund-form fieldset{min-width:0;border:1px solid var(--salon-border);border-radius:10px;padding:16px;display:grid;gap:12px}.refund-form fieldset .ant-select{width:100%;min-width:0}.refund-form fieldset legend,.panel code{overflow-wrap:anywhere}.panel details p{overflow-wrap:anywhere}.refund-form input[type=file]{max-width:100%;font:inherit}.refund-form fieldset .ant-select-selection-item{overflow:hidden;text-overflow:ellipsis}
 .business-tabs>.ant-tabs-nav .ant-tabs-nav-wrap{overflow:visible;white-space:normal}.business-tabs>.ant-tabs-nav .ant-tabs-nav-list{width:100%;flex-wrap:wrap;gap:4px 8px;transform:none!important;transition:none}.business-tabs>.ant-tabs-nav .ant-tabs-tab{margin:0!important;min-height:44px;padding:10px 12px;border-radius:6px}.business-tabs>.ant-tabs-nav .ant-tabs-tab-active{background:var(--salon-primary-soft,#e7eee5)}.business-tabs>.ant-tabs-nav .ant-tabs-nav-operations,.business-tabs>.ant-tabs-nav .ant-tabs-ink-bar,.business-tabs>.ant-tabs-nav .ant-tabs-nav-wrap::before,.business-tabs>.ant-tabs-nav .ant-tabs-nav-wrap::after{display:none!important}
+
+.reconciliation h3 { margin-top: 28px; }
+.reconciliation p { overflow-wrap: anywhere; }
+.reconciliation-actions { display:flex;flex-wrap:wrap;gap:12px;margin:16px 0;align-items:center; }
+.reconciliation-actions .ant-input { max-width:280px; }
+.reconciliation-actions .ant-select { min-width:180px;max-width:100%; }
+.reconciliation-scroll { overflow-x:auto; }
+.reconciliation table { width:100%;border-collapse:collapse;min-width:520px; }
+.reconciliation th,.reconciliation td { text-align:left;padding:12px;border-bottom:1px solid var(--border, #e7e9e5); }
+.reconciliation-issue { border-left:3px solid #b56d22;padding-left:12px;margin-top:16px; }
+.reconciliation .record-card { margin:16px 0; }
+.reconciliation input[type=file] { max-width:100%;display:block; }

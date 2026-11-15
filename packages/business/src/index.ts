@@ -208,3 +208,4 @@ export {PaymentResolutions} from './payment-resolutions';
 export {ChannelRefunds} from './channel-refunds';
 
 export {MemberImports} from './member-imports';
+export {Reconciliation} from './reconciliation';

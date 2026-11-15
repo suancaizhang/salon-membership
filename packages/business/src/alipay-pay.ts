@@ -3,6 +3,8 @@ import {z} from 'zod';
 import type {AlipayBinding,AlipayObservation,PaymentAttempt} from '@salon/contracts';
 import {BusinessError} from './index';
 import type {RefundProviderRequest,RefundObservation} from './refund-provider';
+import type {BillAccount} from '@salon/contracts';
+import {readBillResponse,assertBillDay,type DownloadedBill} from './bill-io';
 export interface AlipayProfile {reference:string;storeId:string;sellerId:string;appAuthToken:string;previousAppAuthTokens?:string[];prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface AlipayOptions {appId:string;privateKey:string;alipayPublicKeys:string[];notifyUrl:string;profiles:AlipayProfile[];request?:typeof fetch;now?:()=>Date}
 export interface AlipayContext {attempt:PaymentAttempt;binding:AlipayBinding;expiresAt:string;subject:string;canPrepare:boolean;qrCode:string|null}
@@ -32,10 +34,21 @@ export class AlipayPay {
  private token(ctx:AlipayContext){const p=this.options.profiles.find(p=>p.reference===ctx.attempt.merchantReference&&p.storeId===ctx.attempt.storeId),token=p&&[p.appAuthToken,...p.previousAppAuthTokens||[]].find(t=>sha(t)===ctx.binding.authorizationHash);if(!p||!token||ctx.binding.appId!==this.options.appId||ctx.binding.sellerId!==p.sellerId)throw new BusinessError('ALIPAY_BINDING_CHANGED','原支付宝应用或商家授权材料不可用，请核实原笔',503);return token;}
  private now(){return this.options.now?.()||new Date();}
  private verified(text:string,signature:string){return this.publicKeys.some(k=>verify('RSA-SHA256',Buffer.from(text),k,Buffer.from(signature,'base64')));}
- private async call(method:string,ctx:AlipayContext,biz:Record<string,unknown>){
-  const params:Record<string,string>={app_id:this.options.appId,method,format:'JSON',charset:'utf-8',sign_type:'RSA2',timestamp:chinaTime(this.now()),version:'1.0',app_auth_token:this.token(ctx),biz_content:JSON.stringify(biz)};if(method==='alipay.trade.precreate')params.notify_url=this.options.notifyUrl;params.sign=sign('RSA-SHA256',Buffer.from(alipaySignContent(params)),this.key).toString('base64');
+ private async call(method:string,ctx:AlipayContext,biz:Record<string,unknown>){return this.authorizedCall(method,this.token(ctx),biz);}
+ private async authorizedCall(method:string,token:string,biz:Record<string,unknown>){
+  const params:Record<string,string>={app_id:this.options.appId,method,format:'JSON',charset:'utf-8',sign_type:'RSA2',timestamp:chinaTime(this.now()),version:'1.0',app_auth_token:token,biz_content:JSON.stringify(biz)};if(method==='alipay.trade.precreate')params.notify_url=this.options.notifyUrl;params.sign=sign('RSA-SHA256',Buffer.from(alipaySignContent(params)),this.key).toString('base64');
   let response:Response,raw:string;try{response=await(this.options.request||fetch)('https://openapi.alipay.com/gateway.do',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=utf-8',Accept:'application/json'},body:new URLSearchParams(params).toString(),redirect:'error',signal:AbortSignal.timeout(8000)});raw=await response.text();if(Buffer.byteLength(raw)>1048576)throw new Error();}catch{throw new BusinessError('ALIPAY_PAYMENT_UNKNOWN','支付宝响应尚未确认，请核实原支付',503);}
   const signed=signedAlipayNode(raw,method.replaceAll('.','_')+'_response');if(!this.verified(signed.node,signed.signature))throw new BusinessError('ALIPAY_SIGNATURE_INVALID','支付宝应答验签失败',502);if(response.status!==200)throw new BusinessError('ALIPAY_RESPONSE_UNKNOWN','支付宝请求尚未确认',503);return signed.value;
+ }
+ async downloadBill(storeId:string,account:BillAccount,day:string):Promise<DownloadedBill>{
+  assertBillDay(day,this.now());const p=this.options.profiles.find(p=>p.storeId===storeId&&p.reference===account.merchantReference);
+  if(account.channel!=='alipay'||!p||p.sellerId!==account.merchantId||this.options.appId!==account.appId)throw new BusinessError('BILL_ACCOUNT_CHANGED','账单原支付宝账户授权不可用，不能改用其他账户',409);
+  const r=await this.authorizedCall('alipay.data.dataservice.bill.downloadurl.query',p.appAuthToken,{bill_type:'trade',bill_date:day,secure:'true'});
+  if(r.code!=='10000'||typeof r.bill_download_url!=='string')throw new BusinessError('BILL_UNAVAILABLE','该日支付宝账单尚未取得，不能按零交易核对',409);
+  let url:URL;try{url=new URL(r.bill_download_url);}catch{throw new BusinessError('BILL_DOWNLOAD_UNSAFE','支付宝账单地址不符合下载约束',502);}
+  if(url.origin!=='https://dwbillcenter.alipay.com'||url.pathname!=='/downloadBillFile.resource'||url.username||url.password||url.hash)throw new BusinessError('BILL_DOWNLOAD_UNSAFE','支付宝账单须使用官方HTTPS下载地址',502);
+  const response=await(this.options.request||fetch)(url.href,{redirect:'error',signal:AbortSignal.timeout(10000)}),bytes=await readBillResponse(response);
+  return {bytes,fileName:`alipay-${p.sellerId}-${day}.zip`,account,source:'channel_verified',downloadOrigin:url.origin,providerHash:null};
  }
  pending(ctx:AlipayContext,eventId:string,state:AlipayObservation['state']='pending'):AlipayObservation{return {mode:'alipay',eventId,attemptId:ctx.attempt.id,channel:'alipay',merchantReference:ctx.attempt.merchantReference,amountFen:ctx.attempt.amountFen,currency:'CNY',state,providerTransactionId:null,alipay:{...ctx.binding,outTradeNo:ctx.attempt.id.replaceAll('-','')}};}
  async create(ctx:AlipayContext){if(!ctx.canPrepare||new Date(ctx.expiresAt)<=this.now())return this.pending(ctx,'alipay:prepare-not-available','unknown');const remaining=Math.max(1,Math.ceil((new Date(ctx.expiresAt).getTime()-this.now().getTime())/60000)),r=await this.call('alipay.trade.precreate',ctx,{out_trade_no:ctx.attempt.id.replaceAll('-',''),seller_id:ctx.binding.sellerId,total_amount:(BigInt(ctx.attempt.amountFen)/100n).toString()+'.'+(BigInt(ctx.attempt.amountFen)%100n).toString().padStart(2,'0'),subject:ctx.subject.slice(0,120),timeout_express:remaining+'m',qr_code_timeout_express:remaining+'m'});

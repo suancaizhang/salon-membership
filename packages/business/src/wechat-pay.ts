@@ -3,6 +3,8 @@ import {z} from 'zod';
 import type {PaymentAttempt,WechatBinding,WechatObservation,WechatPaymentParameters} from '@salon/contracts';
 import {BusinessError} from './index';
 import type {RefundProviderRequest,RefundObservation} from './refund-provider';
+import type {BillAccount} from '@salon/contracts';
+import {readBillResponse,assertBillDay,type DownloadedBill} from './bill-io';
 
 export interface WechatPayProfile {reference:string;storeId:string;subMerchantId:string;prepayPurposes?:('stored_value'|'punch_card')[]}
 export interface WechatPayOptions {appId:string;merchantId:string;certificateSerial:string;privateKey:string;apiV3Key:string;verificationKeys:Record<string,string>;notifyUrl:string;profiles:WechatPayProfile[];request?:typeof fetch;now?:()=>Date}
@@ -26,6 +28,20 @@ export class WechatPay {
  }
  private now(){return this.options.now?.()||new Date();}
  private nonce(){return randomBytes(16).toString('hex');}
+ private authorization(method:string,path:string,raw=''){const timestamp=String(Math.floor(this.now().getTime()/1000)),nonce=this.nonce();return `WECHATPAY2-SHA256-RSA2048 mchid="${this.options.merchantId}",nonce_str="${nonce}",timestamp="${timestamp}",serial_no="${this.options.certificateSerial}",signature="${this.signature(`${method}\n${path}\n${timestamp}\n${nonce}\n${raw}\n`)}"`;}
+ async downloadBill(storeId:string,account:BillAccount,day:string):Promise<DownloadedBill>{
+  assertBillDay(day,this.now());const b=this.binding(account.merchantReference,storeId);
+  if(account.channel!=='wechat'||b.spMerchantId!==account.parentMerchantId||b.subMerchantId!==account.merchantId)throw new BusinessError('BILL_ACCOUNT_CHANGED','账单原商户绑定不可用，不能改用其他收款账户',409);
+  const query=new URLSearchParams({bill_date:day,sub_mchid:b.subMerchantId,bill_type:'ALL'}),r=await this.call('GET','/v3/bill/tradebill?'+query);
+  if(r.status!==200)throw new BusinessError('BILL_UNAVAILABLE','该日微信账单尚未取得，不能按零交易核对',409);
+  const parsed=z.object({hash_type:z.literal('SHA1'),hash_value:z.string().regex(/^[a-f0-9]{40}$/i),download_url:z.string().max(2048)}).safeParse(r.body);
+  if(!parsed.success)throw new BusinessError('BILL_RESPONSE_INVALID','微信账单地址或摘要无法核验',502);
+  let url:URL;try{url=new URL(parsed.data.download_url);}catch{throw new BusinessError('BILL_DOWNLOAD_UNSAFE','微信账单地址不符合下载约束',502);}
+  if(url.origin!=='https://api.mch.weixin.qq.com'||url.pathname!=='/v3/billdownload/file'||url.username||url.password||url.hash)throw new BusinessError('BILL_DOWNLOAD_UNSAFE','微信账单地址不符合下载约束',502);
+  const response=await(this.options.request||fetch)(url.href,{headers:{Authorization:this.authorization('GET',url.pathname+url.search),Accept:'application/octet-stream'},redirect:'error',signal:AbortSignal.timeout(10000)}),bytes=await readBillResponse(response);
+  if(createHash('sha1').update(bytes).digest('hex')!==parsed.data.hash_value.toLowerCase())throw new BusinessError('BILL_HASH_INVALID','微信原账单摘要不符，不能用于核对',502);
+  return {bytes,fileName:`wechat-${b.subMerchantId}-${day}.csv`,account,source:'channel_verified',downloadOrigin:url.origin,providerHash:parsed.data.hash_value.toLowerCase()};
+ }
  private signature(value:string){return sign('RSA-SHA256',Buffer.from(value),this.privateKey).toString('base64');}
  verify(raw:Buffer,headers:Headers) {
   const serial=headers.get('wechatpay-serial')||'',timestamp=headers.get('wechatpay-timestamp')||'',nonce=headers.get('wechatpay-nonce')||'',signature=headers.get('wechatpay-signature')||'',key=this.publicKeys.get(serial);

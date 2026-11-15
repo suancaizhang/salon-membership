@@ -1,0 +1,21 @@
+import {z} from 'zod';
+export type BankChannel='wechat'|'alipay';
+export interface BillAccount{key:string;channel:BankChannel;merchantReference:string;merchantId:string;appId:string|null;parentMerchantId:string|null}
+export interface BillRow{line:number;kind:'payment'|'refund';transactionId:string;orderNumber:string;refundNumber:string|null;occurredDay:string;dateBasis:'occurred'|'refund_requested';refundStatus:'none'|'succeeded'|'pending'|'failed'|'unknown';amountFen:string;feeFen:string|null;merchantIncomeFen:string|null}
+export interface BankFact{kind:'payment'|'refund';id:string;attemptId:string;fundId:string;caseId:string|null;transactionId:string;orderNumber:string;refundNumber:string|null;occurredDay:string|null;requestedDay:string|null;state:'succeeded'|'pending'|'failed'|'unknown';amountFen:string;applied:boolean}
+export type ReconciliationIssueKind='bill_duplicate'|'local_duplicate'|'bill_only'|'local_only'|'amount_mismatch'|'reference_mismatch'|'date_mismatch'|'unapplied'|'ambiguous_refund'|'refund_unresolved'|'fee_unavailable';
+export interface ReconciliationIssue{key:string;kind:ReconciliationIssueKind;message:string;billLines:number[];factIds:string[];amountFen:string|null;attemptId:string|null;caseId:string|null}
+export interface BillComparison{matched:number;matchedPaymentFen:string;matchedRefundRequestFen:string;billPaymentFen:string;billRefundRequestFen:string;feeFen:string;feesComplete:boolean;merchantIncomeFen:string|null;issues:ReconciliationIssue[]}
+export const reconciliationDay=z.iso.date();
+export const collectBillInput=z.object({requestId:z.uuid(),accountKey:z.string().regex(/^[a-f0-9]{64}$/)}).strict();
+export const uploadBillInput=collectBillInput.extend({fileName:z.string().min(1).max(150),content:z.string().min(1).max(6000000),evidence:z.string().trim().min(8).max(1000),originalStatement:z.literal(true)}).strict();
+export const buildDailyReportInput=z.object({requestId:z.uuid()}).strict();
+export const manualDailyCheckInput=z.object({requestId:z.uuid(),reportHash:z.string().regex(/^[a-f0-9]{64}$/),bucket:z.enum(['cash','external_wechat','external_alipay','external_other','benefits']),actualNetFen:z.string().regex(/^-?(0|[1-9]\d{0,14})$/).optional(),evidence:z.string().trim().min(8).max(2000),recordsVerified:z.literal(true)}).strict();
+export const reviewDailyReportInput=z.object({requestId:z.uuid(),reportHash:z.string().regex(/^[a-f0-9]{64}$/),readThreeViews:z.literal(true),evidence:z.string().trim().min(8).max(2000)}).strict();
+export const reconciliationNoteInput=z.object({requestId:z.uuid(),reportHash:z.string().regex(/^[a-f0-9]{64}$/),issueKey:z.string().regex(/^[a-f0-9]{64}$/),evidence:z.string().trim().min(8).max(2000)}).strict();
+export interface DailyMoneyRecord{id:string;bucket:string;kind:string;amountFen:string;occurredDay:string;bookedDay:string;reference:string}
+export interface DailyBenefitBalance{principalFen:string;bonusFen:string;unknownFen:string;uses:number}
+export interface DailyBankCheck{account:BillAccount;status:'unavailable'|'invalid'|'matched'|'differences';message:string;billId:string|null;source:'channel_verified'|'manual_file'|null;fileName:string|null;sourceHash:string|null;comparison:BillComparison|null;facts:BankFact[]}
+export interface DailySnapshot{day:string;timeZone:'Asia/Shanghai';money:{records:DailyMoneyRecord[];netByBucket:Record<string,string>};service:{amountFen:string;orderCount:number;quantity:number;storedValueFen:string;punchValueFen:string;punchUses:number;refundImpactFen:string;staff:{name:string;quantity:number;amountFen:string}[]};benefits:{opening:DailyBenefitBalance;closing:DailyBenefitBalance;movements:{kind:string;principalFen:string;bonusFen:string;unknownFen:string;uses:number;count:number}[]};banks:DailyBankCheck[];simulationExcluded:true}
+export interface DailyReviewEvent{id:string;kind:'manual'|'review'|'note';payload:Record<string,unknown>;recordedAt:string}
+export interface DailyReport{id:string;revision:number;hash:string;createdAt:string;snapshot:DailySnapshot;events:DailyReviewEvent[];history:{id:string;revision:number;hash:string;createdAt:string;reviews:number}[];checks:{bucket:string;expectedNetFen:string|null;actualNetFen:string|null;status:'pending'|'matched'|'difference';evidence:string|null}[];status:'pending'|'differences'|'ready'|'reviewed';}

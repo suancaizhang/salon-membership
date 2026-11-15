@@ -163,3 +163,4 @@ export * from './payments';
 export * from './resolutions';
 export * from './channel-refunds';
 export * from './member-imports';
+export * from './reconciliation';
