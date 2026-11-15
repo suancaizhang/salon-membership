@@ -45,7 +45,7 @@ export const createMemberInput = z.object({ requestId: z.uuid(), displayName: z.
 export type CreateMemberInput = z.input<typeof createMemberInput>;
 export const searchMembersInput = z.object({ phone: memberPhone.optional(), memberNo: z.string().trim().min(1).max(50).optional() }).strict();
 export type SearchMembersInput = z.infer<typeof searchMembersInput>;
-export interface MemberProfile { id: string; storeId: string; memberNo: string; displayName: string; phoneMasked: string | null; source: 'legacy_t02' | 'owner_web' | 'merchant_mini'; createdBy: string | null; createdAt: string; duplicatePhoneCount: number }
+export interface MemberProfile { id: string; storeId: string; memberNo: string; displayName: string; phoneMasked: string | null; source: 'legacy_t02' | 'legacy_import' | 'owner_web' | 'merchant_mini'; createdBy: string | null; createdAt: string; duplicatePhoneCount: number }
 export interface MemberDirectory { items: MemberProfile[]; limit: number; hasMore: boolean }
 export const enterCustomerStoreInput = z.object({ requestId: z.uuid(), storeId: z.uuid() }).strict();
 export type EnterCustomerStoreInput = z.infer<typeof enterCustomerStoreInput>;
@@ -145,6 +145,7 @@ export interface DailySummary {
   simulatedPayments?:{amountFen:string;count:number;unappliedAmountFen:string;pendingCount:number};
   cardReturns:{amountFen:string;bookedAmountFen:string;count:number;closedCount:number;zeroCount:number;cancelledBonusFen:string;cancelledUses:number};
   punchCards:{cashAmountFen:string;issuedPrincipalFen:string;issuedUses:number;redeemedValueFen:string;redeemedUses:number;restoredValueFen:string;restoredUses:number};
+  openingBenefits?:{postedPrincipalFen:string;postedBonusFen:string;postedUnknownFen:string;postedLots:number;consumedUnknownFen:string;restoredUnknownFen:string;frozenUnknownFen:string;unknownBasisUses:number};
   storedValue:{amountFen:string;principalFen:string;bonusFen:string;count:number;restoredValueFen:string;restoredPrincipalFen:string;restoredBonusFen:string};
   topups: {amountFen:string;count:number;bookedAmountFen:string;principalIssuedFen:string;bonusIssuedFen:string};
   storeId:string;businessDay:string;timeZone:'Asia/Shanghai';generatedAt:string;
@@ -161,3 +162,4 @@ export * from './payments';
 
 export * from './resolutions';
 export * from './channel-refunds';
+export * from './member-imports';

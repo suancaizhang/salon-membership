@@ -1,3 +1,5 @@
+import {MemberImports} from '@salon/business';
+import {importUploadInput,importReviewInput,importConfirmInput} from '@salon/contracts';
 import {ChannelRefunds} from '@salon/business';
 import {PaymentResolutions} from '@salon/business';
 import {MixedSettlements} from '@salon/business';
@@ -80,8 +82,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T21' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T21', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T22' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T22', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -658,6 +660,37 @@ class CustomerServicePaymentsController {
  @Post('query') @HttpCode(200) query(@Req() r:Request,@Body() b:unknown){return this.payments.customerQuery(merchantToken(r),customerPaymentInput.parse(b).paymentCode);}
  @Post('start') @HttpCode(200) start(@Req() r:Request,@Body() b:unknown){return this.payments.customerStart(merchantToken(r),startCustomerPaymentInput.parse(b));}
 }
+@ApiTags('T22 老会员期初导入')
+@Controller('api/merchant/owner/stores/:storeId/member-imports')
+class OwnerMemberImportsController {
+ constructor(@Inject(MemberImports) private readonly imports:MemberImports,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() list(@Req() req:Request,@Param('storeId') s:string){return this.imports.list(ownerToken(req,this.options),uuid.parse(s));}
+ @Get('grants') grants(@Req() req:Request,@Param('storeId') s:string){return this.imports.grants(ownerToken(req,this.options),uuid.parse(s));}
+ @Post('grants') @HttpCode(200) grant(@Req() req:Request,@Param('storeId') s:string){assertOwnerRequest(req,this.options,true);return this.imports.grant(ownerToken(req,this.options),uuid.parse(s));}
+ @Post('grants/:id/revoke') @HttpCode(200) revoke(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string){assertOwnerRequest(req,this.options,true);return this.imports.revoke(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id));}
+ @Post('uploads') @HttpCode(200) upload(@Req() req:Request,@Param('storeId') s:string,@Body() body:unknown){assertOwnerRequest(req,this.options,true);return this.imports.upload(ownerToken(req,this.options),uuid.parse(s),importUploadInput.parse(body));}
+ @Get('refund-reviews') refundReviews(@Req() req:Request,@Param('storeId') s:string){return this.imports.refundReviews(ownerToken(req,this.options),uuid.parse(s));}
+ @Post('refund-reviews') @HttpCode(200) refundRequest(@Req() req:Request,@Param('storeId') s:string,@Body() body:unknown){assertOwnerRequest(req,this.options,true);return this.imports.requestRefundReview(ownerToken(req,this.options),uuid.parse(s),body);}
+ @Post('refund-reviews/:id/notes') @HttpCode(200) refundNote(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() body:unknown){assertOwnerRequest(req,this.options,true);return this.imports.noteRefundReview(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id),body);}
+ @Get(':id') get(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string){return this.imports.get(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id));}
+ @Get(':id/source') source(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string){return this.imports.source(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id));}
+ @Post(':id/review') @HttpCode(200) review(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() body:unknown){assertOwnerRequest(req,this.options,true);return this.imports.review(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id),importReviewInput.parse(body));}
+ @Post(':id/confirmation') @HttpCode(200) confirm(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() body:unknown){assertOwnerRequest(req,this.options,true);return this.imports.confirm(ownerToken(req,this.options),uuid.parse(s),uuid.parse(id),importConfirmInput.parse(body));}
+}
+@Controller('api/customer/stores/:storeId/opening-refund-reviews')
+class CustomerOpeningRefundController{
+ constructor(@Inject(MemberImports) private readonly imports:MemberImports){}
+ @Get() list(@Req() req:Request,@Param('storeId') s:string){return this.imports.refundReviews(merchantToken(req),uuid.parse(s),true);}
+ @Post() @HttpCode(200) request(@Req() req:Request,@Param('storeId') s:string,@Body() body:unknown){return this.imports.requestRefundReview(merchantToken(req),uuid.parse(s),body,true);}
+}
+@ApiTags('T22 平台协助上传')
+@Controller('api/platform/stores/:storeId/member-imports')
+class PlatformMemberImportsController {
+ constructor(@Inject(MemberImports) private readonly imports:MemberImports){}
+ @Post('uploads') @HttpCode(200) upload(@Req() req:Request,@Param('storeId') s:string,@Body() body:unknown){return this.imports.upload(platformToken(req),uuid.parse(s),importUploadInput.parse(body),true);}
+ @Post(':id/preview') @HttpCode(200) preview(@Req() req:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() body:unknown){const b=z.object({grantCode:z.string().regex(/^[A-Za-z0-9_-]{43}$/)}).strict().parse(body);return this.imports.get(platformToken(req),uuid.parse(s),uuid.parse(id),b.grantCode);}
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if(options.simulationEnabled) assertSimulationEnabled(true);
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
@@ -667,8 +700,9 @@ export async function createApplication(options: ApplicationOptions) {
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   const payments=new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay});
-  @Module({ controllers: [OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
+  @Module({ controllers: [CustomerOpeningRefundController,OwnerMemberImportsController,PlatformMemberImportsController,OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
+    {provide:MemberImports,useValue:new MemberImports({db:options.db,onboarding,encryptionKey:options.encryptionKey})},
     { provide: Payments, useValue: payments },
     {provide:ChannelRefunds,useValue:new ChannelRefunds({db:options.db,onboarding,encryptionKey:options.encryptionKey,wechat:options.wechatPay,alipay:options.alipay})},
     {provide:PaymentResolutions,useFactory:(mixed:MixedSettlements,purchases:PurchaseAgreements)=>new PaymentResolutions({db:options.db,onboarding,payments,mixed,purchases}),inject:[MixedSettlements,PurchaseAgreements]},
@@ -694,6 +728,11 @@ export async function createApplication(options: ApplicationOptions) {
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use('/api/payments/alipay/callback',raw({type:'application/x-www-form-urlencoded',limit:'1mb'}));
   app.use('/api/payments/wechat/callback',json({limit:'2mb',verify:(req,_res,buffer)=>{(req as Request & {rawBody?:Buffer}).rawBody=Buffer.from(buffer);}}));
+  const importJson=json({limit:'1mb'});
+  app.use(/^\/api\/(merchant\/owner|platform)\/stores\/[a-f0-9-]{36}\/member-imports\/uploads\/?$/,(req:Request,res:Response,next:NextFunction)=>importJson(req,res,(error?:{type?:string})=>{
+    if(error)return res.status(error.type==='entity.too.large'?413:400).json({code:'IMPORT_BODY_INVALID',message:'请上传有界的有效JSON；CSV原文件最多512KB'});
+    next();
+  }));
   app.use(json({ limit: '16kb', verify: (req, _res, buffer) => { (req as Request & { rawBody?:Buffer }).rawBody=Buffer.from(buffer); } }));
   app.use(cookieParser());
   app.enableCors({ origin: options.adminOrigin, credentials: true });
@@ -714,7 +753,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T21 与 W01 店主管理接口').setVersion('0.22.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T22 与 W01 店主管理接口').setVersion('0.23.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

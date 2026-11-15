@@ -1,0 +1,11 @@
+import {expect,it} from 'vitest';
+import {randomUUID} from 'node:crypto';
+import {IMPORT_HEADERS} from '@salon/contracts';
+import {parseMemberImport} from '../packages/business/src/member-import-parser';
+const row=()=>['1','OLD-1','LOT-1','老顾客','13800000001','储值','500','100','400','80','0','','',randomUUID(),'原合同无自动失效日期','纸面原卡编号A及逐笔扣款记录','',''];
+const csv=(r:string[][])=>'\uFEFF'+[Array.from(IMPORT_HEADERS),...r].map(c=>c.map(s=>/[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s).join(',')).join('\r\n');
+it('按原比例校验储值，保留文本、引号及换行，精确汇总期初余额',()=>{const r=row();r[14]='原合同,\n顾客称"保留有效"';const p=parseMemberImport(csv([r]));expect(p.issues).toEqual([]);expect(p.rows[0]).toMatchObject({principalFen:'50000',remainingPrincipalFen:'40000',remainingBonusFen:'8000',terms:r[14]});expect(p.totals).toMatchObject({members:1,lots:1,principalFen:'40000',bonusFen:'8000'});});
+it('未知余额独立，不编造本金赠额，次卡保留原未用序号与金额尾差',()=>{const u=row();u[5]='待核实余额';for(let i=6;i<=9;i++)u[i]='0';u[10]='88.01';const c=row();c[1]='OLD-2';c[2]='CARD';c[5]='次卡';c[6]='100';c[7]='0';c[8]='66.67';c[9]='0';c[11]='3';c[12]='1|3';const p=parseMemberImport(csv([u,c]));expect(p.issues).toEqual([]);expect(p.totals).toMatchObject({unknownFen:'8801',principalFen:'6667',uses:2});});
+it.each(['1e2','-1','0.001','=100','Infinity'])('拒绝金额 %s',value=>{const r=row();r[6]=value;expect(parseMemberImport(csv([r])).issues).toHaveLength(1);});
+it('拒绝重复编号、身份冲突、伪比例与非整数次数，不静默丢行',()=>{const r=row(),b=row();expect(parseMemberImport(csv([r,b])).issues[0].message).toContain('重复');b[2]='LOT-2';b[3]='另一个人';expect(parseMemberImport(csv([r,b])).issues[0].message).toContain('不一致');r[8]='399';expect(parseMemberImport(csv([r])).issues[0].message).toContain('原比例');expect(parseMemberImport(csv([row()])+'\r\n\r\n').issues).toHaveLength(1);});
+it('未知次卡不伪称零退款本金，覆盖边界和严格CSV语法',()=>{const r=row();r[5]='待核实次卡';for(let i=6;i<=10;i++)r[i]='0';r[11]='3';r[12]='2|3';expect(parseMemberImport(csv([r])).totals.unknownBasisCards).toBe(1);r[12]='2|2';expect(parseMemberImport(csv([r])).issues).toHaveLength(1);expect(parseMemberImport('x'.repeat(524289)).issues[0].message).toContain('512KB');expect(parseMemberImport(csv([row()])+'"').issues).not.toHaveLength(0);expect(parseMemberImport(csv([])).issues).not.toHaveLength(0);});
