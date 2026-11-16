@@ -1,3 +1,5 @@
+import {softwareRefundFixture} from '../tests/software-refund-fixture';
+import {chinaDay,addDays} from '../packages/business/src/subscription-core';
 import {installLegacyTradingFixtures} from '../tests/legacy-trading-fixture';
 import {PaymentResolutions,CashSettlement} from '@salon/business';
 import {mixedFixture} from '../tests/mixed-fixture';
@@ -158,6 +160,9 @@ api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {
 const t25Cases=[];
 for(const kind of ['fulfillment','closure'] as const){const f=await mixedFixture(connection.db,encryptionKey,adminToken,'cash',{storeName:kind==='fulfillment'?'到期旧权益履约验收店':'停业履约通知验收店',identity:'t25-browser-'+kind,principal:'5000'});const pool=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});try{if(kind==='fulfillment')await pool.query("UPDATE subscription_periods SET start_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date-30,end_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date WHERE store_id=$1 AND kind='trial'",[f.store.id]);const actor=await f.onboarding.authenticate(f.customer,'customer');await pool.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,f.customerIdentity]);}finally{await pool.end();}t25Cases.push([kind,{storeId:f.store.id,storeName:f.store.name,ownerIdentity:f.ownerIdentity,customerIdentity:f.customerIdentity,member:f.member,service:f.service,staff:f.o.serviceStaff}]);}
 await writeFile('.local/e2e-operations.json',JSON.stringify(Object.fromEntries(t25Cases)));
+const t26Cases=[];
+for(const kind of ['request','payment','zero'] as const){const f=await softwareRefundFixture(connection.db,encryptionKey,adminToken,{name:'T26'+({request:'店主退款申请验收店',payment:'平台实际退费验收店',zero:'零元赠期终止验收店'}[kind]),identity:'t26-browser-'+kind,years:kind==='request'?2:1,trial:kind==='request',paidDay:kind==='zero'?addDays(chinaDay(new Date()),-400):kind==='request'?chinaDay(new Date()):undefined});if(kind==='zero')await f.sub.grantFree(adminToken,f.store.id,{requestId:randomUUID(),expectedVersion:f.paid.version,kind:'gift',orderId:f.paid.orders[0].id,days:7,approvalReference:'T26浏览器零元赠期来源0001',evidence:'仅本地隔离数据库测试，原付费已用尽后独立赠期'});const refund=kind==='payment'?await f.request():undefined;t26Cases.push([kind,{storeId:f.store.id,storeName:f.store.name,ownerIdentity:f.identity,account:f.account,refundId:refund?.id,amountFen:refund?.amountFen}]);}
+await writeFile('.local/e2e-software-refunds.json',JSON.stringify(Object.fromEntries(t26Cases)));
 await api.listen(3110, '127.0.0.1');
 const web = await createServer({ configFile: 'apps/admin-web/vite.config.ts', server: { port: 5183, proxy: { '/api': 'http://127.0.0.1:3110' } },
   define: { API_BASE_URL: JSON.stringify('/api'), DEV_LOGIN: 'true' },

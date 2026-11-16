@@ -10,5 +10,5 @@ export async function activateLegacyTradingFixture(storeId:string){
 }
 export function installLegacyTradingFixtures(skip:()=>boolean=()=>false){
  const original=Onboarding.prototype.createStore;
- Onboarding.prototype.createStore=async function(...args:Parameters<Onboarding['createStore']>){const store=await original.apply(this,args);if(!skip()&&!/^T2[45]/.test(store.name))await activateLegacyTradingFixture(store.id);return store;};
+ Onboarding.prototype.createStore=async function(...args:Parameters<Onboarding['createStore']>){const store=await original.apply(this,args);if(!skip()&&!/^T2[456]/.test(store.name))await activateLegacyTradingFixture(store.id);return store;};
 }

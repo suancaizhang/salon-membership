@@ -13,3 +13,9 @@
 .operation-workbench details label { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
 .operation-workbench .ant-select { width:100%; min-width:0; }
 .operation-workbench .ant-btn { max-width:100%; margin:8px 8px 0 0; white-space:normal; }
+
+.software-refund-workbench { overflow-wrap:anywhere; }
+.software-refund-workbench .record-card { min-width:0; }
+.software-refund-workbench .ant-btn { margin:8px 8px 0 0; max-width:100%; white-space:normal; }
+.software-refund-workbench .ant-select { min-width:0; max-width:100%; }
+.software-refund-parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }

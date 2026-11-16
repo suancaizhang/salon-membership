@@ -1,0 +1,11 @@
+import {z} from 'zod';
+import type {SubscriptionAccount,SubscriptionPeriod} from './subscriptions';
+const evidence=z.string().trim().min(8).max(1000);
+export const softwareRefundCreateInput=z.object({requestId:z.uuid(),previewHash:z.string().regex(/^[a-f0-9]{64}$/),reason:z.string().trim().min(8).max(500),consentEvidence:evidence,merchantConfirmed:z.literal(true)}).strict();
+export const softwareRefundNoteInput=z.object({requestId:z.uuid(),expectedVersion:z.int().positive(),status:z.enum(['processing','unknown','failed']),message:evidence}).strict();
+export const softwareRefundPaymentInput=z.object({requestId:z.uuid(),expectedVersion:z.int().positive(),amountFen:z.string().regex(/^[1-9]\d{0,8}$/),accountId:z.uuid(),accountVersion:z.int().positive(),returnedAt:z.iso.datetime({offset:true}),transferReference:z.string().trim().min(4).max(150),recipientName:z.string().trim().min(2).max(100),recipientAccount:z.string().trim().min(4).max(200),proofReference:evidence,evidence,invoiceEvidence:evidence,fundsReturned:z.literal(true),recipientVerified:z.literal(true)}).strict();
+export interface SoftwareRefundPart{periodId:string;sequence:number;kind:SubscriptionPeriod['kind'];orderId:string|null;ordinal:number|null;startDay:string;endDay:string;effectiveEndDay:string;totalDays:number;unusedDays:number;amountFen:string;refundFen:string}
+export interface SoftwareRefundQuote{storeId:string;asOfDay:string;effectiveDay:string;throughSequence:number;calculationVersion:'natural-days-v1';amountFen:string;hash:string;parts:SoftwareRefundPart[]}
+export interface SoftwareRefundPayment{amountFen:string;account:SubscriptionAccount;returnedAt:string;recordedAt:string;transferReference:string;recipientName:string;recipientAccount:string;proofReference:string;evidence:string;invoiceEvidence:string}
+export interface SoftwareRefundCase{id:string;amountFen:string;effectiveDay:string;reason:string;consentEvidence:string;createdAt:string;version:number;status:'pending'|'processing'|'unknown'|'failed'|'completed'|'not_required';snapshot:SoftwareRefundQuote;events:{version:number;status:string;message:string;createdAt:string}[];payment:SoftwareRefundPayment|null;invoiceCount:number}
+export interface SoftwareRefundList{storeId:string;asOfDay:string;accounts:SubscriptionAccount[];items:SoftwareRefundCase[]}

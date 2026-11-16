@@ -166,4 +166,5 @@ export * from './channel-refunds';
 export * from './member-imports';
 export * from './reconciliation';
 export * from './subscriptions';
+export * from './subscription-refunds';
 export * from './operations';
