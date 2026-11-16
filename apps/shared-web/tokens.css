@@ -6,3 +6,10 @@
   --salon-border: #dfe6db;
   --salon-radius: 12px;
 }
+
+.operation-workbench { overflow-wrap:anywhere; }
+.operation-workbench details { margin-top:16px; }
+.operation-workbench summary { cursor:pointer; min-height:44px; padding:10px 0; }
+.operation-workbench details label { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.operation-workbench .ant-select { width:100%; min-width:0; }
+.operation-workbench .ant-btn { max-width:100%; margin:8px 8px 0 0; white-space:normal; }

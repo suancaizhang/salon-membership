@@ -210,3 +210,4 @@ export {ChannelRefunds} from './channel-refunds';
 export {MemberImports} from './member-imports';
 export {Reconciliation} from './reconciliation';
 export {Subscriptions} from './subscriptions';
+export {StoreOperations,operationError} from './operations';

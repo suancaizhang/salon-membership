@@ -1,3 +1,4 @@
+import OperationWorkbench from '../../shared-web/operation-workbench';
 import SubscriptionWorkbench from '../../shared-web/subscription-workbench';
 import ImportAssistance from './import-assistance';
 import PaymentWorkbench from '../../shared-web/payment-workbench';
@@ -24,6 +25,8 @@ const date = (value: string) => new Intl.DateTimeFormat('zh-CN', { timeZone: 'As
 
 function Workbench() {
   const { message } = App.useApp();
+  const [operationProtection,setOperationProtection]=useState({dirty:false,pending:false});
+  function closeSubscription(){if(operationProtection.pending){void message.warning('请先重试原经营状态请求并核实');return;}if(operationProtection.dirty){Modal.confirm({title:'放弃尚未提交的经营资料？',okText:'放弃并关闭',cancelText:'继续填写',onOk:()=>{setOperationProtection({dirty:false,pending:false});setSubscriptionStore(undefined);}});return;}setSubscriptionStore(undefined);}
   const [subscriptionStore,setSubscriptionStore]=useState<StoreSummary>();
   const [importStore,setImportStore]=useState<string>();
   const [authenticated, setAuthenticated] = useState(false);
@@ -131,7 +134,7 @@ function Workbench() {
         <Button className="drawer-submit" type="primary" htmlType="submit" block size="large" loading={loading}>创建门店</Button>
       </Form>
     </Drawer>
-    <Drawer title={subscriptionStore?.name+' · 软件订阅'} open={!!subscriptionStore} closable={false} maskClosable={false} width={960} destroyOnHidden>{subscriptionStore&&<SubscriptionWorkbench key={subscriptionStore.id} storeId={subscriptionStore.id} request={request} onAccessError={showError} onClose={()=>setSubscriptionStore(undefined)}/>}</Drawer>
+    <Drawer title={subscriptionStore?.name+' · 软件订阅'} open={!!subscriptionStore} closable={false} maskClosable={false} width={960} destroyOnHidden>{subscriptionStore&&<><OperationWorkbench key={subscriptionStore.id+'-operation'} storeId={subscriptionStore.id} request={request} onAccessError={showError} onProtectionChange={setOperationProtection}/><SubscriptionWorkbench key={subscriptionStore.id} storeId={subscriptionStore.id} request={request} onAccessError={showError} onClose={closeSubscription}/></>}</Drawer>
     <Drawer title="平台协助导入" open={importStore!==undefined} onClose={()=>setImportStore(undefined)} width={760} destroyOnHidden>{importStore!==undefined&&<ImportAssistance key={importStore} request={request} initialStoreId={importStore}/>}</Drawer>
     <Drawer title={paymentStore?.name+' · 渠道能力'} open={!!paymentStore} onClose={()=>setPaymentStore(undefined)} width={900} destroyOnHidden>{paymentStore&&<PaymentWorkbench key={paymentStore.id} storeId={paymentStore.id} platform request={request} onAccessError={showError}/>}</Drawer>
     <Modal title="把门店交给店主" open={!!invitation} onCancel={() => setInvitation(undefined)} footer={<Button type="primary" onClick={() => setInvitation(undefined)}>完成</Button>}>

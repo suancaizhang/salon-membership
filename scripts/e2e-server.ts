@@ -1,3 +1,4 @@
+import {installLegacyTradingFixtures} from '../tests/legacy-trading-fixture';
 import {PaymentResolutions,CashSettlement} from '@salon/business';
 import {mixedFixture} from '../tests/mixed-fixture';
 import {purchaseFixture} from '../tests/channel-purchases-fixture';
@@ -18,6 +19,7 @@ import { ownerProxyPath } from '../apps/owner-web/vite.config';
 import { seedOwnerReports } from '../tests/e2e/owner-fixtures';
 import {WechatProtocolFixture,wechatTestAppId} from '../tests/wechat-pay-fixture';
 
+installLegacyTradingFixtures();
 const stopDatabase = await setupDatabase();
 const shutdownToken = randomBytes(32).toString('hex');
 await writeFile('.local/e2e-database.json', JSON.stringify({ directory: process.env.TEST_DATABASE_DIR, shutdownToken }));
@@ -153,6 +155,9 @@ api.getHttpAdapter().post('/__test_shutdown', async (req, res) => {
   await ownerWeb.close(); await web.close(); await connection.pool.end(); await stopDatabase();
   res.json({ ok: true });
 });
+const t25Cases=[];
+for(const kind of ['fulfillment','closure'] as const){const f=await mixedFixture(connection.db,encryptionKey,adminToken,'cash',{storeName:kind==='fulfillment'?'到期旧权益履约验收店':'停业履约通知验收店',identity:'t25-browser-'+kind,principal:'5000'});const pool=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});try{if(kind==='fulfillment')await pool.query("UPDATE subscription_periods SET start_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date-30,end_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date WHERE store_id=$1 AND kind='trial'",[f.store.id]);const actor=await f.onboarding.authenticate(f.customer,'customer');await pool.query("INSERT INTO auth_identities(id,user_id,provider,app_id,subject_id) VALUES($1,$2,'development','development-customer',$3)",[randomUUID(),actor.userId,f.customerIdentity]);}finally{await pool.end();}t25Cases.push([kind,{storeId:f.store.id,storeName:f.store.name,ownerIdentity:f.ownerIdentity,customerIdentity:f.customerIdentity,member:f.member,service:f.service,staff:f.o.serviceStaff}]);}
+await writeFile('.local/e2e-operations.json',JSON.stringify(Object.fromEntries(t25Cases)));
 await api.listen(3110, '127.0.0.1');
 const web = await createServer({ configFile: 'apps/admin-web/vite.config.ts', server: { port: 5183, proxy: { '/api': 'http://127.0.0.1:3110' } },
   define: { API_BASE_URL: JSON.stringify('/api'), DEV_LOGIN: 'true' },

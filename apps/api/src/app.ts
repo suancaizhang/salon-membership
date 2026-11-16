@@ -1,4 +1,4 @@
-import {Subscriptions} from '@salon/business';
+import {Subscriptions,StoreOperations,operationError} from '@salon/business';
 import {Reconciliation} from '@salon/business';
 import {MemberImports} from '@salon/business';
 import {importUploadInput,importReviewInput,importConfirmInput} from '@salon/contracts';
@@ -67,6 +67,7 @@ const invitationInput = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 class HttpErrors implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
+    error=operationError(error)||error;
     if (error instanceof BusinessError) return res.status(error.status).json({ code: error.code, message: error.message });
     if (error instanceof ZodError) return res.status(400).json({ code: 'VALIDATION_ERROR', message: '请检查输入内容', fields: error.issues.map(i => ({ field: i.path.join('.'), message: i.message })) });
     if (error instanceof HttpException) {
@@ -84,8 +85,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T24' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T24', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T25' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T25', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -730,6 +731,34 @@ class OwnerSubscriptionsController {
  @Post('invoices/:id/revision') @HttpCode(200) revise(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.subscriptions.reviseInvoice(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b);}
 }
 
+@ApiTags('T25 经营与履约模式')
+@Controller('api/platform/stores/:storeId/operation')
+class PlatformOperationController {
+ constructor(@Inject(StoreOperations) private readonly operations:StoreOperations){}
+ @Get() get(@Req() r:Request,@Param('storeId') s:string){return this.operations.get(platformToken(r),uuid.parse(s),true);}
+ @Post() @HttpCode(200) record(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){return this.operations.record(platformToken(r),uuid.parse(s),b,true);}
+}
+@ApiTags('T25 经营与履约模式')
+@Controller('api/merchant/stores/:storeId/operation')
+class MerchantOperationController {
+ constructor(@Inject(StoreOperations) private readonly operations:StoreOperations){}
+ @Get() get(@Req() r:Request,@Param('storeId') s:string){return this.operations.get(merchantToken(r),uuid.parse(s));}
+}
+@ApiTags('T25 经营与履约模式')
+@Controller('api/merchant/owner/stores/:storeId/operation')
+class OwnerOperationController {
+ constructor(@Inject(StoreOperations) private readonly operations:StoreOperations,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() get(@Req() r:Request,@Param('storeId') s:string){return this.operations.get(ownerToken(r,this.options),uuid.parse(s),false,true);}
+ @Post() @HttpCode(200) record(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.operations.record(ownerToken(r,this.options),uuid.parse(s),b);}
+ @Post('financial-export') @HttpCode(200) export(@Req() r:Request,@Param('storeId') s:string){assertOwnerRequest(r,this.options,true);return this.operations.export(ownerToken(r,this.options),uuid.parse(s));}
+}
+@ApiTags('T25 门店经营提示')
+@Controller('api/customer/stores/:storeId/operation-notice')
+class CustomerOperationController {
+ constructor(@Inject(StoreOperations) private readonly operations:StoreOperations){}
+ @Get() notice(@Req() r:Request,@Param('storeId') s:string){return this.operations.notice(merchantToken(r),uuid.parse(s));}
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if(options.simulationEnabled) assertSimulationEnabled(true);
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
@@ -739,8 +768,9 @@ export async function createApplication(options: ApplicationOptions) {
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   const payments=new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay});
-  @Module({ controllers: [PlatformSubscriptionsController,OwnerSubscriptionsController,OwnerReconciliationController,CustomerOpeningRefundController,OwnerMemberImportsController,PlatformMemberImportsController,OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
+  @Module({ controllers: [PlatformOperationController,MerchantOperationController,OwnerOperationController,CustomerOperationController,PlatformSubscriptionsController,OwnerSubscriptionsController,OwnerReconciliationController,CustomerOpeningRefundController,OwnerMemberImportsController,PlatformMemberImportsController,OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
+    {provide:StoreOperations,useValue:new StoreOperations({db:options.db,onboarding})},
     {provide:Subscriptions,useValue:new Subscriptions({db:options.db,onboarding,encryptionKey:options.encryptionKey,now:options.now})},
     {provide:Reconciliation,useValue:new Reconciliation({db:options.db,onboarding,encryptionKey:options.encryptionKey,wechat:options.wechatPay,alipay:options.alipay,now:options.now})},
     {provide:MemberImports,useValue:new MemberImports({db:options.db,onboarding,encryptionKey:options.encryptionKey})},
@@ -798,7 +828,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T24 与 W01 店主管理接口').setVersion('0.25.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T25 与 W01 店主管理接口').setVersion('0.26.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

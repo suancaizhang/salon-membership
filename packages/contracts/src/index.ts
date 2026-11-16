@@ -96,11 +96,12 @@ export type SaveServiceStaffInput = z.infer<typeof saveServiceStaffInput>;
 export interface ServiceStaffDefinition { id: string; version: number; name: string; active: boolean }
 export const createWalkInInput = z.object({
   requestId:z.uuid(),serviceStaffId:z.uuid(),
+  benefitIntent:z.object({memberId:z.uuid(),kind:z.enum(['stored_value','punch_card']),cardId:z.uuid().optional()}).strict().refine(v=>(v.kind==='punch_card')===!!v.cardId,{message:'次卡须选择原卡，储值不指定次卡'}).optional(),
   items:z.array(z.object({serviceId:z.uuid(),serviceVersion:z.int().min(1),quantity:z.int().min(1).max(20)}).strict()).min(1).max(20),
 }).strict();
 export type CreateWalkInInput = z.infer<typeof createWalkInInput>;
 export interface ServiceOrderItem { lineNumber:number;serviceId:string;serviceVersion:number;name:string;unitPriceFen:string;quantity:number;lineTotalFen:string;payableFen:string }
-export interface ServiceOrder {mixedPlanState?:string|null;mixedPlanId?:string|null;mixedReceiptId?:string|null; paymentMode?:'simulation'|'wechat'|'alipay'|null; paymentAttemptId?:string|null;paymentReceiptId?:string|null; id:string;storeId:string;customerType:'walk_in'|'member';memberId?:string|null;storedValueReceiptId?:string|null;storedValuePlanId?:string|null;benefitKind?:'stored_value'|'punch_card'|null;settledValueFen?:string|null;cardUses?:number|null;status:'draft'|'completed'|'cancelled';abandonment?:{at:string;reason:string};totalFen:string;originalTotalFen:string;pricingVersion:number;approvals:PriceApproval[];serviceStaff:{id:string;name:string};items:ServiceOrderItem[];createdBy:string;openedAt:string;cashReceiptId:string|null;waiverReceiptId:string|null;serviceOccurredAt:string|null;completedAt:string|null }
+export interface ServiceOrder {benefitIntent?:{memberId:string;kind:'stored_value'|'punch_card';cardId?:string};mixedPlanState?:string|null;mixedPlanId?:string|null;mixedReceiptId?:string|null; paymentMode?:'simulation'|'wechat'|'alipay'|null; paymentAttemptId?:string|null;paymentReceiptId?:string|null; id:string;storeId:string;customerType:'walk_in'|'member';memberId?:string|null;storedValueReceiptId?:string|null;storedValuePlanId?:string|null;benefitKind?:'stored_value'|'punch_card'|null;settledValueFen?:string|null;cardUses?:number|null;status:'draft'|'completed'|'cancelled';abandonment?:{at:string;reason:string};totalFen:string;originalTotalFen:string;pricingVersion:number;approvals:PriceApproval[];serviceStaff:{id:string;name:string};items:ServiceOrderItem[];createdBy:string;openedAt:string;cashReceiptId:string|null;waiverReceiptId:string|null;serviceOccurredAt:string|null;completedAt:string|null }
 export const settleCashInput=z.object({requestId:z.uuid(),amountFen:z.string().regex(/^[1-9]\d{0,12}$/),cashReceived:z.literal(true),serviceOccurredAt:z.iso.datetime({offset:true}),expectedPricingVersion:z.int().min(1).default(1)}).strict();
 export type SettleCashInput=z.input<typeof settleCashInput>;
 export interface CashReceipt {
@@ -165,3 +166,4 @@ export * from './channel-refunds';
 export * from './member-imports';
 export * from './reconciliation';
 export * from './subscriptions';
+export * from './operations';
