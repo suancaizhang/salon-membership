@@ -212,3 +212,4 @@ export {Reconciliation} from './reconciliation';
 export {Subscriptions} from './subscriptions';
 export {SubscriptionRefunds,softwareRefundError} from './subscription-refunds';
 export {StoreOperations,operationError} from './operations';
+export {OperationCases,operationCaseError} from './operation-cases';

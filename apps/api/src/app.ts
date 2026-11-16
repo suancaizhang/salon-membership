@@ -1,3 +1,4 @@
+import {OperationCases,operationCaseError} from '@salon/business';
 import {Subscriptions,StoreOperations,operationError,SubscriptionRefunds,softwareRefundError} from '@salon/business';
 import {Reconciliation} from '@salon/business';
 import {MemberImports} from '@salon/business';
@@ -7,7 +8,7 @@ import {PaymentResolutions} from '@salon/business';
 import {MixedSettlements} from '@salon/business';
 import type {AlipayPay} from '@salon/business';
 import 'reflect-metadata';
-import { Body, Catch, Controller, Get, HttpCode, Inject, Module, Param, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, HttpException } from '@nestjs/common';
+import { Body, Catch, Controller, Get, Query, HttpCode, Inject, Module, Param, Post, Req, Res, type ArgumentsHost, type ExceptionFilter, HttpException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiBody, ApiTags, ApiCookieAuth, DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { raw, json, type NextFunction, type Request, type Response } from 'express';
@@ -67,7 +68,7 @@ const invitationInput = z.object({ code: z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 class HttpErrors implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
-    error=operationError(error)||softwareRefundError(error)||error;
+    error=operationError(error)||softwareRefundError(error)||operationCaseError(error)||error;
     if (error instanceof BusinessError) return res.status(error.status).json({ code: error.code, message: error.message });
     if (error instanceof ZodError) return res.status(400).json({ code: 'VALIDATION_ERROR', message: '请检查输入内容', fields: error.issues.map(i => ({ field: i.path.join('.'), message: i.message })) });
     if (error instanceof HttpException) {
@@ -85,8 +86,8 @@ class HttpErrors implements ExceptionFilter {
 class OnboardingController {
   constructor(@Inject(Onboarding) private readonly onboarding: Onboarding, @Inject(OPTIONS) private readonly options: ApplicationOptions) {}
 
-  @Get('health') health() { return { status: 'ok', slice: 'T26' }; }
-  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T26', businessEnabled: false }; }
+  @Get('health') health() { return { status: 'ok', slice: 'T27' }; }
+  @Get('meta') meta(): ApiMeta { return { loginMode: this.options.mode, release: 'T27', businessEnabled: false }; }
 
   @Get('auth/platform/me') async me(@Req() req: Request) {
     const actor = await this.onboarding.authenticate(platformToken(req), 'platform');
@@ -777,6 +778,56 @@ class OwnerSoftwareRefundController{
  @Post() @HttpCode(200) request(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.refunds.request(ownerToken(r,this.options),uuid.parse(s),b);}
 }
 
+@ApiTags('T27 投诉退款与错账案件')
+@Controller('api/merchant/owner/stores/:storeId/operation-cases')
+class OwnerOperationCases{
+ constructor(@Inject(OperationCases) private readonly cases:OperationCases,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() list(@Req() r:Request,@Param('storeId') s:string,@Query('offset') offset?:string){return this.cases.list(ownerToken(r,this.options),uuid.parse(s),'owner',Number(offset||0));}
+ @Post() @HttpCode(200) create(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.create(ownerToken(r,this.options),uuid.parse(s),b,'owner');}
+ @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.cases.get(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),'owner');}
+ @Post(':id/events') @HttpCode(200) event(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.event(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,'owner');}
+ @Post(':id/files') @HttpCode(200) upload(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.upload(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,'owner');}
+ @Get(':id/files/:fileId') download(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Param('fileId') file:string){return this.cases.download(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),uuid.parse(file),'owner');}
+ @Post(':id/source') @HttpCode(200) link(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.link(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,'owner');}
+ @Post(':id/compensations') @HttpCode(200) compensation(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.compensation(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b,'owner');}
+ @Post(':id/correction') @HttpCode(200) correction(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){assertOwnerRequest(r,this.options,true);return this.cases.correction(ownerToken(r,this.options),uuid.parse(s),uuid.parse(id),b);}
+}
+
+@ApiTags('T27 投诉退款与错账案件')
+@Controller('api/customer/stores/:storeId/operation-cases')
+class CustomerOperationCases{
+ constructor(@Inject(OperationCases) private readonly cases:OperationCases,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() list(@Req() r:Request,@Param('storeId') s:string,@Query('offset') offset?:string){return this.cases.list(merchantToken(r),uuid.parse(s),'customer',Number(offset||0));}
+ @Post() @HttpCode(200) create(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){return this.cases.create(merchantToken(r),uuid.parse(s),b,'customer');}
+ @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.cases.get(merchantToken(r),uuid.parse(s),uuid.parse(id),'customer');}
+ @Post(':id/events') @HttpCode(200) event(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.event(merchantToken(r),uuid.parse(s),uuid.parse(id),b,'customer');}
+ @Post(':id/files') @HttpCode(200) upload(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.upload(merchantToken(r),uuid.parse(s),uuid.parse(id),b,'customer');}
+ @Get(':id/files/:fileId') download(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Param('fileId') file:string){return this.cases.download(merchantToken(r),uuid.parse(s),uuid.parse(id),uuid.parse(file),'customer');}
+}
+
+@ApiTags('T27 投诉退款与错账案件')
+@Controller('api/platform/stores/:storeId/operation-cases')
+class PlatformOperationCases{
+ constructor(@Inject(OperationCases) private readonly cases:OperationCases,@Inject(OPTIONS) private readonly options:ApplicationOptions){}
+ @Get() list(@Req() r:Request,@Param('storeId') s:string,@Query('offset') offset?:string){return this.cases.list(platformToken(r),uuid.parse(s),'platform',Number(offset||0));}
+ @Post() @HttpCode(200) create(@Req() r:Request,@Param('storeId') s:string,@Body() b:unknown){return this.cases.create(platformToken(r),uuid.parse(s),b,'platform');}
+ @Get(':id') get(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string){return this.cases.get(platformToken(r),uuid.parse(s),uuid.parse(id),'platform');}
+ @Post(':id/events') @HttpCode(200) event(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.event(platformToken(r),uuid.parse(s),uuid.parse(id),b,'platform');}
+ @Post(':id/files') @HttpCode(200) upload(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.upload(platformToken(r),uuid.parse(s),uuid.parse(id),b,'platform');}
+ @Get(':id/files/:fileId') download(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Param('fileId') file:string){return this.cases.download(platformToken(r),uuid.parse(s),uuid.parse(id),uuid.parse(file),'platform');}
+ @Post(':id/source') @HttpCode(200) link(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.link(platformToken(r),uuid.parse(s),uuid.parse(id),b,'platform');}
+ @Post(':id/compensations') @HttpCode(200) compensation(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.compensation(platformToken(r),uuid.parse(s),uuid.parse(id),b,'platform');}
+ @Post(':id/assignment') @HttpCode(200) assign(@Req() r:Request,@Param('storeId') s:string,@Param('id') id:string,@Body() b:unknown){return this.cases.assign(platformToken(r),uuid.parse(s),uuid.parse(id),b);}
+}
+
+@ApiTags('T27 平台案件队列与工作日历')
+@Controller('api/platform/operation-cases')
+class PlatformOperationCaseQueue{
+ constructor(@Inject(OperationCases) private readonly cases:OperationCases){}
+ @Get() list(@Req() r:Request,@Query('offset') offset?:string){return this.cases.list(platformToken(r),undefined,'platform',Number(offset||0));}
+ @Post('calendar') @HttpCode(200) calendar(@Req() r:Request,@Body() b:unknown){return this.cases.publishCalendar(platformToken(r),b);}
+}
+
 export async function createApplication(options: ApplicationOptions) {
   if(options.simulationEnabled) assertSimulationEnabled(true);
   if (options.mode === 'wechat' && (!options.wechatAppId || !options.wechatSecret)) throw new Error('真实微信登录需要商家端AppID和AppSecret');
@@ -786,8 +837,9 @@ export async function createApplication(options: ApplicationOptions) {
     : options.customerAppId && options.customerSecret ? new RealWechatLogin(options.customerAppId, options.customerSecret) : undefined;
   const onboarding = new Onboarding({ db: options.db, encryptionKey: options.encryptionKey, wechat, customerWechat, now: options.now });
   const payments=new Payments({db:options.db,onboarding,encryptionKey:options.encryptionKey,simulationEnabled:options.simulationEnabled,now:options.now,wechat:options.wechatPay,alipay:options.alipay});
-  @Module({ controllers: [PlatformSoftwareRefundController,OwnerSoftwareRefundController,PlatformOperationController,MerchantOperationController,OwnerOperationController,CustomerOperationController,PlatformSubscriptionsController,OwnerSubscriptionsController,OwnerReconciliationController,CustomerOpeningRefundController,OwnerMemberImportsController,PlatformMemberImportsController,OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
+  @Module({ controllers: [OwnerOperationCases,CustomerOperationCases,PlatformOperationCases,PlatformOperationCaseQueue,PlatformSoftwareRefundController,OwnerSoftwareRefundController,PlatformOperationController,MerchantOperationController,OwnerOperationController,CustomerOperationController,PlatformSubscriptionsController,OwnerSubscriptionsController,OwnerReconciliationController,CustomerOpeningRefundController,OwnerMemberImportsController,PlatformMemberImportsController,OwnerChannelRefundsController,MerchantChannelRefundsController,CustomerChannelRefundsController,RefundCallbacksController,MerchantPaymentResolutionsController,OwnerPaymentResolutionsController,MerchantMixedController,OwnerMixedController,CustomerMixedController,CustomerServicePaymentsController,PlatformPaymentsController,MerchantPaymentsController,OwnerPaymentsController,PaymentCallbacksController,OnboardingController, OwnerController, StaffController, SupportController, ServiceOrdersController, CashController, OrderAdjustmentsController, CashRefundRequestController, OwnerCashRefundController, MerchantMembersController, OwnerMembersController, CustomerMembersController, CustomerRecoveriesController, OwnerRecoveriesController, RecoveryFieldNotesController,OwnerPurchasesController,MerchantPurchasesController,CustomerPurchasesController,OwnerTopupsController,MerchantTopupsController,CustomerBenefitsController,MerchantStoredValueController,OwnerStoredValueController,CustomerStoredValueController,MerchantPunchCardsController,OwnerPunchCardsController,OwnerBenefitRefundsController,CustomerBenefitRefundsController,OwnerCardReturnsController,CustomerCardReturnsController], providers: [
     { provide: OPTIONS, useValue: options },
+    {provide:OperationCases,useValue:new OperationCases({db:options.db,onboarding,encryptionKey:options.encryptionKey})},
     {provide:StoreOperations,useValue:new StoreOperations({db:options.db,onboarding})},
     {provide:SubscriptionRefunds,useValue:new SubscriptionRefunds({db:options.db,onboarding,encryptionKey:options.encryptionKey})},
     {provide:Subscriptions,useValue:new Subscriptions({db:options.db,onboarding,encryptionKey:options.encryptionKey,now:options.now})},
@@ -827,6 +879,8 @@ export async function createApplication(options: ApplicationOptions) {
   app.use(/^\/api\/merchant\/owner\/stores\/[a-f0-9-]{36}\/reconciliation\/\d{4}-\d{2}-\d{2}\/uploads\/?$/,(req:Request,res:Response,next:NextFunction)=>billJson(req,res,(error?:{type?:string})=>{
     if(error)return res.status(error.type==='entity.too.large'?413:400).json({code:'BILL_BODY_INVALID',message:'请提交有效JSON；原始账单最多4MB'});next();
   }));
+  const caseJson=json({limit:'1mb'});
+  app.use(/^\/api\/(merchant\/owner|platform|customer)\/stores\/[a-f0-9-]{36}\/operation-cases\/[a-f0-9-]{36}\/files\/?$/,(req:Request,res:Response,next:NextFunction)=>caseJson(req,res,(error?:{type?:string})=>{if(error)return res.status(error.type==='entity.too.large'?413:400).json({code:'CASE_BODY_INVALID',message:'请提交有效JSON，原凭证每份最多512KB'});next();}));
   app.use(json({ limit: '16kb' , verify: (req, _res, buffer) => { (req as Request & { rawBody?:Buffer }).rawBody=Buffer.from(buffer); } }));
   app.use(cookieParser());
   app.enableCors({ origin: options.adminOrigin, credentials: true });
@@ -847,7 +901,7 @@ export async function createApplication(options: ApplicationOptions) {
     next();
   });
   app.useGlobalFilters(new HttpErrors());
-  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T26 与 W01 店主管理接口').setVersion('0.27.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
+  const document = SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('青禾 T01–T27 与 W01 店主管理接口').setVersion('0.28.0').addBearerAuth().addCookieAuth('platform_session').addCookieAuth('merchant_session', { type: 'apiKey', in: 'cookie' }, 'merchant_session').build());
   SwaggerModule.setup('api/docs', app, document);
   return app;
 }

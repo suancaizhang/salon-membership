@@ -5,7 +5,7 @@ import type { CaseSummary, MemberSummary, StoreSummary } from '@salon/contracts'
 
 type Request = <T>(path: string, body?: unknown) => Promise<T>;
 const date = (value: string) => new Date(value).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false });
-export default function SupportWorkbench({ role, stores, request, logout, back }: { role: 'admin' | 'support'; stores: StoreSummary[]; request: Request; logout: () => void; back: () => void }) {
+export default function SupportWorkbench({ role, stores, request, logout, back, openOperations }: { openOperations:()=>void; role: 'admin' | 'support'; stores: StoreSummary[]; request: Request; logout: () => void; back: () => void }) {
   const [cases, setCases] = useState<CaseSummary[]>([]);
   const [accounts, setAccounts] = useState<{id:string;email:string}[]>([]);
   const [error, setError] = useState('');
@@ -56,7 +56,7 @@ export default function SupportWorkbench({ role, stores, request, logout, back }
   return <div className="workspace">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>SALON WORKSPACE</small></span></div><div className="nav-caption">平台支持</div>{role === 'admin' && <button className="nav-guide" onClick={back}>门店管理</button>}<div className="nav-active">客服案件</div><div className="sidebar-bottom">按案件授权 · 每次读取留痕<p>青禾 · T02</p></div></aside>
     <div className="main-shell"><header className="topbar"><span>平台 / 客服案件</span><div className="account">{role === 'support' ? '案件客服' : '平台管理员'}<Button type="text" onClick={logout}>退出登录</Button></div></header>
-      <main><details><summary>老会员导入协助（需店主专用授权）</summary><ImportAssistance request={request}/></details><section className="page-heading"><div><span className="eyebrow">每一份访问，都有明确范围</span><h1>{role === 'support' ? '我的客服案件' : '客服案件'}</h1><p className="muted">{role === 'support' ? '仅展示分配给您的案件。会员资料需店主另行授权，且按时失效。' : '指定客服、记录处理原因，再由店主确认会员范围和有效期。'}</p></div>{role === 'admin' && <Button type="primary" onClick={() => { setRequestId(crypto.randomUUID()); setCreating(true); }}>新建案件</Button>}</section>
+      <main><Button onClick={openOperations}>投诉与退款案件</Button><details><summary>老会员导入协助（需店主专用授权）</summary><ImportAssistance request={request}/></details><section className="page-heading"><div><span className="eyebrow">每一份访问，都有明确范围</span><h1>{role === 'support' ? '我的客服案件' : '客服案件'}</h1><p className="muted">{role === 'support' ? '仅展示分配给您的案件。会员资料需店主另行授权，且按时失效。' : '指定客服、记录处理原因，再由店主确认会员范围和有效期。'}</p></div>{role === 'admin' && <Button type="primary" onClick={() => { setRequestId(crypto.randomUUID()); setCreating(true); }}>新建案件</Button>}</section>
         {error && <Alert role="alert" type="error" title={error} showIcon className="form-alert"/>}
         <Alert type="info" title="会员访问需单独授权" description="案件本身不授予会员读取权限。仅指定客服可在店主授权范围和期限内读取，不能修改会员资料。" showIcon/>
         <section className="store-section support-section"><div className="section-heading"><h2>案件名单 <span>{cases.length}</span></h2><Button disabled={busy} onClick={() => run(async () => { setMembers([]); setDetail(undefined); await refresh(); })}>刷新案件</Button></div>

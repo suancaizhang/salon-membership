@@ -19,3 +19,5 @@
 .software-refund-workbench .ant-btn { margin:8px 8px 0 0; max-width:100%; white-space:normal; }
 .software-refund-workbench .ant-select { min-width:0; max-width:100%; }
 .software-refund-parts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+
+.operation-case-workbench .record-card{overflow-wrap:anywhere;margin-block:16px;padding:20px;border:1px solid var(--border,#dce3d7);border-radius:12px}.operation-case-workbench .subscription-field{margin-block:10px}.operation-case-workbench .case-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}.operation-case-workbench .case-list .record-card{margin:0}.operation-case-workbench input[type=file]{max-width:100%}

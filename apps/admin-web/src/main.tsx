@@ -1,3 +1,4 @@
+import OperationCaseWorkbench from '../../shared-web/operation-case-workbench';
 import SoftwareRefundWorkbench from '../../shared-web/software-refund-workbench';
 import OperationWorkbench from '../../shared-web/operation-workbench';
 import SubscriptionWorkbench from '../../shared-web/subscription-workbench';
@@ -43,7 +44,7 @@ function Workbench() {
   const [qr, setQr] = useState('');
   const [guide, setGuide] = useState(false);
   const [role, setRole] = useState<'admin' | 'support'>('admin');
-  const [section, setSection] = useState<'stores' | 'cases'>('stores');
+  const [section, setSection] = useState<'stores' | 'cases' | 'operations'>('stores');
   const [form] = Form.useForm();
   const assigned = stores.filter(s => s.ownerAssigned).length;
 
@@ -100,16 +101,18 @@ function Workbench() {
     </div></section>
   </div>;
 
-  if (role === 'support' || section === 'cases') return <SupportWorkbench role={role} stores={stores} request={request} logout={logout} back={() => setSection('stores')}/>;
+  if(section==='operations')return <div className="content"><OperationCaseWorkbench platform role={role} request={request} onAccessError={showError} onClose={()=>setSection(role==='support'?'cases':'stores')}/></div>;
+  if (role === 'support' || section === 'cases') return <SupportWorkbench openOperations={()=>setSection('operations')} role={role} stores={stores} request={request} logout={logout} back={() => setSection('stores')}/>;
   return <div className="workspace">
     <aside className="sidebar"><div className="brand"><span className="brand-mark">禾</span><span>青禾 <small>平台管理</small></span></div>
       <div className="nav-caption">平台运营</div><div className="nav-active"><span>▤</span> 门店管理 <span className="nav-count">{stores.length}</span></div>
       <button className="nav-guide" onClick={() => setGuide(true)}><span>◎</span> 开通指引</button>
+      <button className="nav-guide" onClick={()=>setSection('operations')}>案件与超时待办</button>
       <button className="nav-guide" onClick={() => setSection('cases')}>客服案件</button>
       <div className="sidebar-bottom"><span className="status-dot"/> 开发验收环境<p>每一步准备，都有记录。</p><small>青禾 · 门店与会员管理</small></div>
     </aside>
     <div className="main-shell"><header className="topbar"><span><span className="muted">平台</span><span className="breadcrumb-slash">/</span>门店管理</span><div className="account"><span className="avatar">运</span><span>平台运营</span><Button type="text" onClick={logout}>退出登录</Button></div></header>
-      <main><section className="page-heading"><div><span className="eyebrow">平台运营</span><h1>门店管理</h1><p className="muted">创建门店、核对资料，为店主开通访问权限。</p></div><Button type="primary" size="large" onClick={openCreate}><span className="plus">＋</span>新建门店</Button></section>
+      <main><section className="page-heading"><div><span className="eyebrow">平台运营</span><h1>门店管理</h1><p className="muted">创建门店、核对资料，为店主开通访问权限。</p></div><div className="subscription-actions"><Button onClick={()=>setSection('operations')}>投诉与退款案件</Button><Button type="primary" size="large" onClick={openCreate}><span className="plus">＋</span>新建门店</Button></div></section>
         <section className="metrics" aria-label="门店概况"><div><span>已建门店</span><strong>{stores.length.toString().padStart(2, '0')}</strong><small>从这里开始筹备</small></div><div><span>待店主领取</span><strong>{(stores.length - assigned).toString().padStart(2, '0')}</strong><small>发送一次性授权码</small></div><div><span>已绑定店主</span><strong>{assigned.toString().padStart(2, '0')}</strong><small>可以进入商家工作台</small></div><div className="metric-note"><span className="leaf">✳</span><b>先准备，再营业。</b><p>创建门店不启动试用期。<br/>配置中的门店暂不开放收款与售卡。</p></div></section>
         <section className="store-section"><div className="section-heading"><div><h2>门店名单 <span>{stores.length}</span></h2><p>每家门店独立授权，店主只看得到自己获授权的门店。</p></div><Button onClick={() => refresh().catch(showError)} disabled={loading}>刷新列表</Button></div>
           <Table<StoreSummary> rowKey="id" dataSource={stores} pagination={{ pageSize: 8, hideOnSinglePage: true }} scroll={{ x: 760 }}

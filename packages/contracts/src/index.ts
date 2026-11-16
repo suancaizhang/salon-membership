@@ -168,3 +168,4 @@ export * from './reconciliation';
 export * from './subscriptions';
 export * from './subscription-refunds';
 export * from './operations';
+export * from './operation-cases';

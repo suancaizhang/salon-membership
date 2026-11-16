@@ -39,6 +39,7 @@ export class StoreOperations{
    UNION ALL SELECT '渠道退款/'||method,id,case_id,NULL,amount_fen::text,'0','0',NULL,state||'/'||application_state,COALESCE(booked_at,submitted_at)::text FROM channel_refund_items WHERE store_id=${s}
    UNION ALL SELECT '现金退卡',id,lot_id,member_id,amount_fen::text,cancelled_bonus_fen::text,'0',cancelled_uses::text,'returned',booked_at::text FROM card_return_receipts WHERE store_id=${s}
    UNION ALL SELECT '权益流水/'||kind,id,lot_id,member_id,principal_fen::text,bonus_fen::text,unknown_fen::text,uses_delta::text,'recorded',created_at::text FROM benefit_entries WHERE store_id=${s}
+   UNION ALL SELECT '独立补偿/'||payer||'/'||kind,id,case_id,NULL,amount_fen::text,'0','0',NULL,'actual_delivered',occurred_at::text FROM compensation_records WHERE store_id=${s}
    ORDER BY kind,id LIMIT 10001`)).rows;
   if(rows.length>10000)throw new BusinessError('EXPORT_TOO_LARGE','超过本次一万条导出上限，请联系平台分批导出',409);
   const cell=(v:unknown)=>{const t=String(v??'');return '"'+(/^[=+\-@\t\r]/.test(t)?"'"+t:t).replaceAll('"','""')+'"';};
