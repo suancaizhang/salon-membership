@@ -1,4 +1,6 @@
 import { operationError } from './operations';
+import {transferError} from './transfers';
+import {exitError} from './exits';
 import { sql } from 'drizzle-orm';
 import { withPrincipal, type Database, type Principal, type Transaction } from '@salon/db';
 import { BusinessError, type Onboarding } from './index';
@@ -17,5 +19,5 @@ export async function inMerchantStore<T>(options: { db: Database; onboarding: On
     }
     await tx.execute(sql`SELECT set_config('app.store_id', ${storeId}, true), set_config('app.store_role', ${role}, true)`);
     return fn(tx, actor, role);
-  }); } catch(error) { throw operationError(error)||error; }
+  }); } catch(error) { throw exitError(error)||transferError(error)||operationError(error)||error; }
 }

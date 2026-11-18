@@ -1,3 +1,4 @@
+import {verifiedSubjectChangeFixture} from './transfer-fixture';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -10,9 +11,10 @@ import { provisionAdmin } from '../packages/business/src/provision-admin';
 import { migrate } from '../packages/db/src/migrate';
 import { sql } from 'drizzle-orm';
 
+let handoverKey:string;
 let connection: ReturnType<typeof connectDatabase>, onboarding: Onboarding, access: StoreAccess, members: MemberIdentity, recoveries: MemberRecovery, orders: ServiceOrders, purchases: PurchaseAgreements, topups: CashTopups, cash: CashSettlement, admin: string; let value:StoredValueConsumption;
 beforeAll(async()=>{
-  connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');
+  connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');handoverKey=encryptionKey;
   onboarding=new Onboarding({db:connection.db,encryptionKey,wechat:new DevelopmentWechatLogin(),customerWechat:new DevelopmentWechatLogin('customer')});
   access=new StoreAccess({db:connection.db,onboarding});members=new MemberIdentity({db:connection.db,onboarding,encryptionKey});recoveries=new MemberRecovery({db:connection.db,onboarding,encryptionKey});orders=new ServiceOrders({db:connection.db,onboarding});purchases=new PurchaseAgreements({db:connection.db,onboarding});topups=new CashTopups({db:connection.db,onboarding});cash=new CashSettlement({db:connection.db,onboarding});value=new StoredValueConsumption({db:connection.db,onboarding,encryptionKey});
   await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!,'t11@test.local','t11-test-password');admin=(await onboarding.loginAdmin('t11@test.local','t11-test-password')).token;
@@ -74,7 +76,7 @@ it('未确认前切现金须先明确取消旧储值单，旧码失效且不扣�
 it('余额不足及不适用服务不能生成纯储值单，主体变更不冒用旧批次，无绑定须先认领',async()=>{
  const s=await setup();await recharge(s);await expect(prepare(s,await order(s,'60001'))).rejects.toMatchObject({code:'STORED_INSUFFICIENT'});
  const other=await orders.publishService(s.owner,s.store.id,{requestId:randomUUID(),serviceId:randomUUID(),expectedVersion:0,name:'染发',priceFen:'3000',active:true});const staff=await orders.saveServiceStaff(s.owner,s.store.id,{requestId:randomUUID(),staffId:randomUUID(),expectedVersion:0,name:'小林',active:true});const o=await orders.createWalkIn(s.cashier,s.store.id,{requestId:randomUUID(),serviceStaffId:staff.id,items:[{serviceId:other.id,serviceVersion:1,quantity:1}]});await expect(prepare(s,o)).rejects.toMatchObject({code:'STORED_INSUFFICIENT'});
- await purchases.publishSubject(s.owner,s.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'新版经营主体',registrationNo:'TEST-NEW-001',businessAddress:'西安市新地址18号'});await expect(prepare(s,await order(s))).rejects.toMatchObject({code:'STORED_INSUFFICIENT'});
+ await verifiedSubjectChangeFixture(connection.db,onboarding,handoverKey,admin,s.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'新版经营主体',registrationNo:'TEST-NEW-001',businessAddress:'西安市新地址18号'});await expect(prepare(s,await order(s))).rejects.toMatchObject({code:'STORED_INSUFFICIENT'});
  const unbound=await setup(false);await recharge(unbound);await expect(prepare(unbound,await order(unbound))).rejects.toMatchObject({code:'MEMBER_BINDING_REQUIRED'});
 });
 it('多服务行仅使用各自适用批次，折扣行分摊和跨批本金赠额之和等于应付',async()=>{

@@ -74,8 +74,8 @@ export class Payments {
  }
  private purchaseAuthorized(row:Row){if(row.purpose==='service')return true;try{const live=row.mode==='wechat'?this.live().binding(row.merchant_reference,row.store_id,row.purpose):this.ali().binding(row.merchant_reference,row.store_id,row.purpose),pinned=row.mode==='wechat'?row.wechat_binding:row.alipay_binding;return !!pinned&&Object.entries(live).every(([k,v])=>(pinned as unknown as Record<string,string>)[k]===v);}catch{return false;}}
  private async dispatchAllowed(id:string){return(await this.options.db.execute<{allowed:boolean}>(sql`SELECT salon_payment_dispatch_allowed(${id},${this.secret(id)}) AS allowed`)).rows[0].allowed;}
- private async performAlipay(a:PaymentAttempt,op:'query'|'close',requestId='prepare'){
-  const context=await this.alipayContext(a.id),ctx=context.gateway;ctx.canPrepare=ctx.canPrepare&&this.purchaseAuthorized(context.row)&&await this.dispatchAllowed(a.id);let event:AlipayObservation;
+ private async performAlipay(a:PaymentAttempt,op:'query'|'close',requestId='prepare',queryOnly=false){
+  const context=await this.alipayContext(a.id),ctx=context.gateway;ctx.canPrepare=!queryOnly&&ctx.canPrepare&&this.purchaseAuthorized(context.row)&&await this.dispatchAllowed(a.id);let event:AlipayObservation;
   try{event=a.state==='created'&&op==='query'&&ctx.canPrepare?await this.ali().create(ctx):await this.ali()[op](ctx);if(op==='query'&&event.notCreated&&!ctx.qrCode&&ctx.canPrepare)event=await this.ali().create(ctx);}catch{event=this.ali().pending(ctx,'alipay:transport-'+op,'unknown');}
   await this.observe({...event,eventId:'alipay:'+op+':'+requestId+':'+digest(JSON.stringify(event))});
  }
@@ -274,13 +274,15 @@ export class Payments {
   }
   return this.get(token,storeId,attempt.id,ownerOnly);
  }
- async command(token:string,storeId:string,id:string,op:'query'|'close',requestId:string,ownerOnly=false) {
+ // Recovery must never prepare a missing trade or submit a second charge.
+ async recover(token:string,storeId:string,id:string,requestId:string){return this.command(token,storeId,id,'query',requestId,true,true);}
+ async command(token:string,storeId:string,id:string,op:'query'|'close',requestId:string,ownerOnly=false,queryOnly=false) {
   const a=await this.get(token,storeId,id,ownerOnly);
-  if(a.mode==='alipay'){await this.performAlipay(a,op,requestId);return this.get(token,storeId,id,ownerOnly);}
+  if(a.mode==='alipay'){await this.performAlipay(a,op,requestId,queryOnly);return this.get(token,storeId,id,ownerOnly);}
   if(a.mode==='wechat'){const ctx=(await this.context(id)).gateway;let event:WechatObservation;try{event=await this.live()[op](ctx);}catch{event=this.live().pending(ctx,'wechat:transport-'+op,'unknown');}await this.observe({...event,eventId:op+':'+requestId+':'+digest(JSON.stringify(event))});return this.get(token,storeId,id,ownerOnly);}
   const adapter=this.enabled();
   let event:PaymentObservation;
-  try {event=a.state==='created'&&await this.dispatchAllowed(a.id)?await adapter.create(a):await adapter[op](a);} catch {event={eventId:'transport:'+op,attemptId:a.id,channel:a.channel,merchantReference:a.merchantReference,amountFen:a.amountFen,currency:'CNY',state:'unknown',providerTransactionId:null};}
+  try {event=!queryOnly&&a.state==='created'&&await this.dispatchAllowed(a.id)?await adapter.create(a):await adapter[op](a);} catch {event={eventId:'transport:'+op,attemptId:a.id,channel:a.channel,merchantReference:a.merchantReference,amountFen:a.amountFen,currency:'CNY',state:'unknown',providerTransactionId:null};}
   await this.observe({...event,eventId:op+':'+requestId+':'+event.state});
   return this.get(token,storeId,id,ownerOnly);
  }

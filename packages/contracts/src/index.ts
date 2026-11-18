@@ -169,3 +169,6 @@ export * from './subscriptions';
 export * from './subscription-refunds';
 export * from './operations';
 export * from './operation-cases';
+export * from './transfers';
+export * from './exits';
+export * from './pilots';

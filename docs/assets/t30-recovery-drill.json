@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "scope": "synthetic local drill, not external acceptance",
+  "backupId": "df18f7e2-c33d-4ac6-bf31-696dd02ed5b4",
+  "tables": 130,
+  "files": [
+    {
+      "name": "synthetic-config.txt",
+      "hash": "0b711e8cdeb37271e8ac29472758a47f759d8318e6e8237387d335b740eb8350"
+    }
+  ],
+  "databaseAttachments": 1,
+  "elapsedMs": 25514,
+  "recoveredPayments": 2,
+  "recoveredRefunds": 1,
+  "duplicateQueries": 6,
+  "remainingPrincipalFen": "2000",
+  "remainingBonusFen": "200",
+  "remainingPunchUses": 3,
+  "privacyReplay": true,
+  "quarantineHttp": true,
+  "permissionRegression": true,
+  "external": {
+    "realChannels": "pending",
+    "realDevices": "pending",
+    "actualSupport": "pending",
+    "offsitePITR": "pending"
+  }
+}

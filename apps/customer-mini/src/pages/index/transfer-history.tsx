@@ -1,0 +1,9 @@
+import {useEffect,useRef,useState} from 'react';
+import {Button,Text,View} from '@tarojs/components';
+import type {TransferList} from '@salon/contracts';
+import type {CustomerRequest} from './membership';
+export default function TransferHistory({storeId,request,refreshKey}:{storeId:string;request:CustomerRequest;refreshKey:number}){
+ const [data,setData]=useState<TransferList>(),[offset,setOffset]=useState(0),[retry,setRetry]=useState(0),[error,setError]=useState('');const live=useRef(true),epoch=useRef(0);
+ useEffect(()=>{live.current=true;const n=++epoch.current;setData(undefined);setError('');request<TransferList>(`/customer/stores/${storeId}/benefit-transfers?offset=${offset}`).then(r=>{if(live.current&&n===epoch.current)setData(r);}).catch(e=>{if(live.current&&n===epoch.current)setError((e as Error).message);});return()=>{live.current=false;epoch.current++;};},[storeId,request,refreshKey,offset,retry]);
+ return <View className="member-panel"><Text className="card-title">本人权益转让记录</Text><Text className="note">完整权益转让由店主核验双方后办理。转让后退款请通过投诉与退款案件，核实原约定、退款权利人及收款路径。</Text><Button onClick={()=>setRetry(n=>n+1)}>刷新本人权益转让记录</Button>{error&&<View className="error" role="alert">{error}</View>}{data?.items.length===0&&<Text className="note">暂无本人转让记录。</Text>}{data?.items.map(t=><View className="member-panel" key={t.id}><Text>{t.direction==='out'?'已整份转出':'已整份受让'} · {t.lotId}</Text><Text>本金 {(Number(t.principalFen)/100).toFixed(2)}元 · 赠额 {(Number(t.bonusFen)/100).toFixed(2)}元 · 待核实 {(Number(t.unknownFen)/100).toFixed(2)}元 · {t.uses}次</Text><Text className="note">{t.createdAt} · 转让记录 {t.id}</Text></View>)}<Button disabled={offset===0} onClick={()=>setOffset(Math.max(0,offset-50))}>上一页本人转让</Button><Button disabled={!data?.hasMore} onClick={()=>setOffset(offset+50)}>下一页本人转让</Button></View>;
+}

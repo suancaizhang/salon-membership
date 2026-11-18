@@ -10,7 +10,7 @@ const run = promisify(execFile);
 
 // Windows PostgreSQL's native child processes cannot reliably use a non-ASCII
 // install/data path. A junction provides an ASCII pathname without moving data.
-export async function createPostgres(options: { databaseDir: string; password: string; port: number }) {
+export async function postgresBinaries() {
   const project = await realpath(resolve('.'));
   let alias = project;
   let initdb: string;
@@ -32,6 +32,13 @@ export async function createPostgres(options: { databaseDir: string; password: s
     const binaries = await import(packageName);
     initdb = binaries.initdb; postgres = binaries.postgres; pgctl = binaries.pg_ctl;
   }
+  const backupBin=process.env.PG_BACKUP_BIN || (process.platform==='win32'?join(alias,'.tools/pg-backup/bin'):join(initdb,'..'));
+  return {project,alias,initdb,postgres,pgctl,
+    pgdump:join(backupBin,process.platform==='win32'?'pg_dump.exe':'pg_dump'),
+    pgrestore:join(backupBin,process.platform==='win32'?'pg_restore.exe':'pg_restore')};
+}
+export async function createPostgres(options: { databaseDir: string; password: string; port: number }) {
+  const {project,alias,initdb,postgres,pgctl}=await postgresBinaries();
   const dataRelative = relative(project, resolve(options.databaseDir));
   if (dataRelative.startsWith('..')) throw new Error('Local PostgreSQL data must stay inside this project');
   const dataDir = join(alias, dataRelative);

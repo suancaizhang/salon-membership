@@ -1,3 +1,4 @@
+import {verifiedSubjectChangeFixture} from './transfer-fixture';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {Pool} from 'pg';
@@ -45,7 +46,7 @@ it('经营状态变为履约或停业阻止新购；在途到款保留资金和�
 });
 it('在途预付能力停用、原约定经营主体或归属保护变化均不丢款或自动发放',async()=>{
  const s=await setup(),a=await prepare(s);await s.payments.configure(admin,s.store.id,{...s.config,requestId:randomUUID(),expectedVersion:1,status:'disabled'});await success(s,a.id);expect((await s.payments.get(s.owner,s.store.id,a.id)).state).toBe('review');expect((await balances(s)).principalFen).toBe('0');
- const t=await setup(),b=await prepare(t);await t.purchases.publishSubject(t.owner,t.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'变更后的经营主体',registrationNo:'T18-CHANGED',businessAddress:'西安市变更后的经营地址18号'});await success(t,b.id);expect((await t.payments.get(t.owner,t.store.id,b.id)).state).toBe('review');
+ const t=await setup(),b=await prepare(t);await verifiedSubjectChangeFixture(c.db,t.onboarding,key,admin,t.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'变更后的经营主体',registrationNo:'T18-CHANGED',businessAddress:'西安市变更后的经营地址18号'});await success(t,b.id);expect((await t.payments.get(t.owner,t.store.id,b.id)).state).toBe('review');
  const u=await setup(),d=await prepare(u);const recovery=new MemberRecovery({db:c.db,onboarding:u.onboarding,encryptionKey:key}),r=await recovery.request(u.customer,u.store.id,{requestId:randomUUID(),memberNo:u.member.memberNo,reason:'核验期间保护原会员归属，暂停权益变动'}),detail=await recovery.getCase(u.owner,u.store.id,r.id);await recovery.decide(u.owner,u.store.id,r.id,{requestId:randomUUID(),outcome:'protected',expectedBindingId:detail.activeBinding!.id,reason:'核验期间保护原会员归属，暂停权益变动'});await success(u,d.id);expect((await u.payments.get(u.owner,u.store.id,d.id)).state).toBe('review');
 });
 it('实际收款差额保存且不发权益；本金预占不被通知成功提示释放',async()=>{

@@ -1,3 +1,6 @@
+import {exitFixture,exitStart} from '../tests/exit-fixture';
+import {pilotFixture} from '../tests/pilot-fixture';
+import {transferFixture} from '../tests/transfer-fixture';
 import {operationCaseFixture,operationCorrectionFixture} from '../tests/operation-case-fixture';
 import {OperationCases,CashRefunds} from '@salon/business';
 import {softwareRefundFixture} from '../tests/software-refund-fixture';
@@ -171,6 +174,24 @@ const t27Abnormal=await mixedFixture(connection.db,encryptionKey,adminToken,'cas
 const t27Refund=await new CashRefunds({db:connection.db,onboarding:t27Abnormal.onboarding}).request(t27Abnormal.owner,t27Abnormal.store.id,t27Abnormal.o.id,{requestId:randomUUID(),kind:'refund',reason:'原现金退款待核验，保留原款与处理进展'},true),t27Case=await new OperationCases({db:connection.db,onboarding:t27Abnormal.onboarding,encryptionKey}).create(t27Abnormal.owner,t27Abnormal.store.id,{requestId:randomUUID(),kind:'refund_exception',title:'原现金退款未知待跟进',description:'原现金退款尚未退妥，门店须核验原权利人与实际退款凭据',sourceKind:'cash_refund',sourceId:t27Refund.id},'owner');
 const t27Pool=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});try{await t27Pool.query("UPDATE operation_cases SET first_response_due_at=clock_timestamp()-interval '1 second' WHERE id=$1",[t27Case.id]);}finally{await t27Pool.end();}
 await writeFile('.local/e2e-operation-cases.json',JSON.stringify({entry:{storeId:t27Entry.store.id,storeName:t27Entry.store.name,ownerIdentity:t27Entry.identity,customerIdentity:t27Entry.customerIdentity},abnormal:{storeId:t27Abnormal.store.id,storeName:t27Abnormal.store.name,ownerIdentity:t27Abnormal.ownerIdentity,caseId:t27Case.id},compensation:{storeId:t27Comp.store.id,storeName:t27Comp.store.name,ownerIdentity:t27Comp.identity,caseId:t27CompCase.id},correction:await operationCorrectionFixture(connection.db,encryptionKey,adminToken)}));
+const t28Transfer=await transferFixture(connection.db,encryptionKey,adminToken,'stored_value','t28-browser-transfer');
+const t28Handover=await transferFixture(connection.db,encryptionKey,adminToken,'stored_value','t28-browser-handover');
+const t28Info=(s:typeof t28Transfer)=>({storeId:s.store.id,storeName:s.store.name,ownerIdentity:s.ownerIdentity,lotId:s.lotId,toMemberId:s.toMember.id,toCustomer:s.toCustomer});
+await writeFile('.local/e2e-transfers.json',JSON.stringify({transfer:t28Info(t28Transfer),handover:t28Info(t28Handover)}));
+const t29Entry=await exitFixture(connection.db,encryptionKey,adminToken,'t29-browser-entry');
+const t29Grant=await exitFixture(connection.db,encryptionKey,adminToken,'t29-browser-grant');
+const t29Overdue=await exitFixture(connection.db,encryptionKey,adminToken,'t29-browser-overdue');
+const t29GrantCase=await t29Grant.exits.start(t29Grant.owner,t29Grant.store.id,{requestId:randomUUID(),...exitStart},'owner');
+const t29OverdueCase=await t29Overdue.exits.start(t29Overdue.owner,t29Overdue.store.id,{requestId:randomUUID(),...exitStart},'owner');
+const t29Pool=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});try{await t29Pool.query("UPDATE exit_cases SET start_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date-90,deadline_day=(clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date,started_at=clock_timestamp()-interval '90 days' WHERE id=$1",[t29OverdueCase.case.id]);}finally{await t29Pool.end();}
+const t29Info=(s:typeof t29Entry)=>({storeId:s.store.id,storeName:s.store.name,ownerIdentity:s.ownerIdentity,lotId:s.lotId,memberId:s.member.id,memberNo:s.member.memberNo,toMemberId:s.toMember.id,toMemberNo:s.toMember.memberNo,customer:s.customer});
+await writeFile('.local/e2e-exits.json',JSON.stringify({entry:t29Info(t29Entry),grant:{...t29Info(t29Grant),caseId:t29GrantCase.case.id},overdue:{...t29Info(t29Overdue),caseId:t29OverdueCase.case.id},adminId:(await onboarding.authenticate(adminToken,'platform')).userId}));
+const t31Entry=await pilotFixture(connection.db,encryptionKey,adminToken,'t31-browser-entry');
+const t31Daily=await pilotFixture(connection.db,encryptionKey,adminToken,'t31-browser-daily');
+await t31Daily.ready(addDays(chinaDay(new Date()),-14));
+const t31Day=addDays(chinaDay(new Date()),-1),t31Order=await t31Daily.consumption(t31Daily.member.id,t31Daily.customer,t31Day);
+const t31Info=(s:typeof t31Entry)=>({storeId:s.store.id,storeName:s.store.name,ownerIdentity:s.ownerIdentity});
+await writeFile('.local/e2e-pilots.json',JSON.stringify({entry:t31Info(t31Entry),daily:{...t31Info(t31Daily),day:t31Day,orderId:t31Order}}));
 await api.listen(3110, '127.0.0.1');
 const web = await createServer({ configFile: 'apps/admin-web/vite.config.ts', server: { port: 5183, proxy: { '/api': 'http://127.0.0.1:3110' } },
   define: { API_BASE_URL: JSON.stringify('/api'), DEV_LOGIN: 'true' },

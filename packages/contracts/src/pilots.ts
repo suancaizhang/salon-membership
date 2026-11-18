@@ -1,0 +1,20 @@
+import {z} from 'zod';
+export const pilotGateCodes=['E01','E02','E03','E04','E05','E06','E07','imports','full-flow','recovery','permissions','devices'] as const;
+export const pilotGateNames:Record<typeof pilotGateCodes[number],string>={E01:'平台主体、账号与域名',E02:'微信各用途支付、退款与账单',E03:'支付宝各用途支付、退款与账单',E04:'当地适用要求核验',E05:'试点店、支持人与升级路径',E06:'协议、隐私、保存与退出',E07:'店主Web正式登录',imports:'历史导入与未知基准', 'full-flow':'完整业务与异常处理',recovery:'实际备份恢复及告警演练',permissions:'各角色与跨店权限',devices:'商家、顾客及iPad真机'};
+const evidence=z.string().trim().min(12).max(1500),command=z.object({requestId:z.uuid(),expectedVersion:z.int().nonnegative()});
+export const pilotCreateInput=command.extend({supportName:z.string().trim().min(2).max(60),supportContact:z.string().trim().min(5).max(150),supportHours:z.string().trim().min(5).max(150),evidence}).strict();
+export const pilotGateInput=command.extend({code:z.enum(pilotGateCodes),validThrough:z.iso.date(),evidence}).strict();
+export const pilotReviewInput=command.extend({evidenceId:z.uuid(),outcome:z.enum(['verified','rejected']),evidence}).strict();
+export const pilotOrderInput=command.extend({orderId:z.uuid(),classification:z.enum(['business','training']),evidence}).strict();
+export const pilotDailyInput=command.extend({day:z.iso.date(),actualTotal:z.int().min(0).max(10000),ownerIndependent:z.boolean(),cashierIndependent:z.boolean(),platformMinutes:z.int().min(0).max(1440),supportMinutes:z.int().min(0).max(1440),costFen:z.string().regex(/^(0|[1-9]\d{0,9})$/),evidence}).strict();
+export const pilotIssueInput=command.extend({title:z.string().trim().min(4).max(100),severity:z.enum(['blocking','note']),evidence}).strict();
+export const pilotIssueEventInput=command.extend({issueId:z.uuid(),status:z.enum(['open','resolved']),evidence}).strict();
+export const pilotCommercialInput=command.extend({orderId:z.uuid(),quoteFen:z.literal('69900'),paidByOwner:z.literal(true),evidence}).strict();
+export const pilotActionInput=command.extend({action:z.enum(['confirm','start','pause','resume','extend','assess','stop']),extensionDays:z.int().min(1).max(30).optional(),evidence}).strict().superRefine((v,c)=>{if((v.action==='extend')!==!!v.extensionDays)c.addIssue({code:'custom',path:['extensionDays'],message:'延长观察必须单独填写1至30日，其他操作不能携带延期天数'});});
+export interface PilotGate{code:typeof pilotGateCodes[number];id:string|null;validThrough:string|null;status:'missing'|'submitted'|'verified'|'rejected'|'expired';evidence:string|null;review:string|null;canReview:boolean}
+export interface PilotDayStats{orders:number;members:number;hash:string;orderIds:string[];channelPayments:number;channelRefunds:number;simulatedExcluded:number}
+export interface PilotDay{day:string;actualTotal:number;recorded:number;ownerIndependent:boolean;cashierIndependent:boolean;platformMinutes:number;supportMinutes:number;costFen:string;stale:boolean;revision:number;evidence:string}
+export interface PilotIssue{id:string;title:string;severity:'blocking'|'note';status:'open'|'resolved';evidence:string}
+export interface PilotMetrics{sampleOrders:number;sampleMembers:number;realOrders:number;realMembers:number;actualTotal:number;coverageBps:number|null;reportedDays:number;expectedDays:number;staleDays:number;independent:boolean;platformMinutes:number;supportMinutes:number;costFen:string;financialBlockers:number;balanceDifferences:number;openIssues:number;commercialVerified:boolean;blockers:string[]}
+export interface PilotView{environment:'sandbox'|'live';runtimeLiveEnabled:boolean;program:null|{id:string;version:number;state:'preparing'|'observing'|'paused'|'rehearsal_passed'|'accepted'|'stopped';supportName:string;supportContact:string;supportHours:string;ownerConfirmed:boolean;startDay:string|null;endDay:string|null};gates:PilotGate[];days:PilotDay[];issues:PilotIssue[];metrics:PilotMetrics|null;events:{kind:string;at:string;message:string}[];softwareOrders:{id:string;amountFen:string;day:string}[];commercialOrderId:string|null}
+export interface PilotOrders{day:string;offset:number;hasMore:boolean;items:{id:string;memberNo:string;amountFen:string;classification:'business'|'training'|null;eligible:boolean;reason:string}[]}

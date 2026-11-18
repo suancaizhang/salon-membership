@@ -1,3 +1,4 @@
+import {verifiedSubjectChangeFixture} from './transfer-fixture';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -9,9 +10,10 @@ import { provisionAdmin } from '../packages/business/src/provision-admin';
 import { migrate } from '../packages/db/src/migrate';
 import { sql } from 'drizzle-orm';
 
+let handoverKey:string;
 let connection: ReturnType<typeof connectDatabase>, onboarding: Onboarding, access: StoreAccess, members: MemberIdentity, recoveries: MemberRecovery, orders: ServiceOrders, purchases: PurchaseAgreements, admin: string;
 beforeAll(async()=>{
-  connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');
+  connection=connectDatabase(process.env.TEST_DATABASE_URL!);const encryptionKey=randomBytes(32).toString('hex');handoverKey=encryptionKey;
   onboarding=new Onboarding({db:connection.db,encryptionKey,wechat:new DevelopmentWechatLogin(),customerWechat:new DevelopmentWechatLogin('customer')});
   access=new StoreAccess({db:connection.db,onboarding});members=new MemberIdentity({db:connection.db,onboarding,encryptionKey});recoveries=new MemberRecovery({db:connection.db,onboarding,encryptionKey});orders=new ServiceOrders({db:connection.db,onboarding});purchases=new PurchaseAgreements({db:connection.db,onboarding});
   await provisionAdmin(process.env.TEST_ADMIN_DATABASE_URL!,'t09@test.local','t09-test-password');admin=(await onboarding.loginAdmin('t09@test.local','t09-test-password')).token;
@@ -44,7 +46,7 @@ it('店主发布主体与两类套餐版本，收银不可改配置，版本冲�
 });
 it('购买锁定主体、套餐、适用服务与退款约定；新版配置不改旧单，旧服务变化要求重发套餐',async()=>{
   const s=await setup();const purchase=await s.create();expect(purchase.status).toBe('awaiting_confirmation');expect(purchase.snapshot.subject.legalName).toBe('青禾测试经营主体');
-  await purchases.publishSubject(s.owner,s.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'新版经营主体',registrationNo:'TEST-ONLY-002',businessAddress:'西安市新址18号'});
+  await verifiedSubjectChangeFixture(connection.db,onboarding,handoverKey,admin,s.store.id,{requestId:randomUUID(),expectedVersion:1,legalName:'新版经营主体',registrationNo:'TEST-ONLY-002',businessAddress:'西安市新址18号'});
   await expect(s.create()).rejects.toMatchObject({code:'OFFER_SUBJECT_CHANGED'});
   await orders.publishService(s.owner,s.store.id,{requestId:randomUUID(),serviceId:s.service.id,expectedVersion:1,name:'新版洗剪吹',priceFen:'6800',active:true});
   await expect(purchases.publishOffer(s.owner,s.store.id,{...s.input,requestId:randomUUID(),expectedVersion:1,subjectVersion:2})).rejects.toMatchObject({code:'SERVICE_CHANGED'});
