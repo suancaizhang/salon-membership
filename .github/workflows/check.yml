@@ -5,6 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject tracked local configuration and runtime data
+        run: |
+          test -z "$(git ls-files -- '.env' '.env.*' ':(glob)**/project.private.config.json' '.local' ':(exclude).env.example')"
+      - name: Protect existing migrations
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            git diff --exit-code --no-renames --diff-filter=DMT "$BASE" HEAD -- 'packages/db/migrations/*.sql'
+          fi
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -15,4 +27,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm check
+      - name: Check that tests leave reviewed evidence unchanged
+        run: test -z "$(git status --porcelain --untracked-files=all -- docs/assets)"
 
