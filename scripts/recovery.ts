@@ -7,12 +7,17 @@ import {Onboarding,Payments,ChannelRefunds} from '@salon/business';
 import {DevelopmentWechatLogin,RealWechatLogin} from '../apps/api/src/wechat';
 import {loadWechatPay} from '../apps/api/src/wechat-pay-config';
 import {loadAlipay} from '../apps/api/src/alipay-config';
-import {backupDatabase,captureWitness,restoreDatabase,recoveryStatus,recordRecoveryCheck} from './recovery-runtime';
+import {backupDatabase,captureWitness,restoreDatabase,recoveryStatus,recordRecoveryCheck,requiredChecks} from './recovery-runtime';
+import {commandUsage,recoveryCommand} from './recovery-command';
 config({quiet:true});
 const env=process.env,required=(k:string)=>{const v=env[k];if(!v)throw new Error('MISSING_'+k);return v;};
 // No passwords, keys, or one-time login codes in command arguments or output.
 async function main(){
- const [action,path,extra]=process.argv.slice(2),backupKey=required('RECOVERY_BACKUP_KEY');
+ const argv=process.argv.slice(2);
+ if(argv.length===1 && ['-h','--help'].includes(argv[0])) return {commands:commandUsage,requiredChecks};
+ const {action,args}=recoveryCommand(argv);
+ const [path,extra]:string[]=args;
+ const backupKey=required('RECOVERY_BACKUP_KEY');
  if(action==='backup')return backupDatabase({url:required('MIGRATION_DATABASE_URL'),path:path||required('RECOVERY_BACKUP_PATH'),backupKey,dataKey:required('DATA_ENCRYPTION_KEY'),files:env.RECOVERY_FILES_MANIFEST?JSON.parse(await readFile(env.RECOVERY_FILES_MANIFEST,'utf8')):undefined});
  if(action==='witness')return captureWitness({url:required('MIGRATION_DATABASE_URL'),backupPath:required('RECOVERY_BACKUP_PATH'),path:path||required('RECOVERY_WITNESS_PATH'),backupKey});
  if(action==='restore'){
@@ -41,7 +46,7 @@ async function main(){
    return {id:r.id,status:r.status};
   }finally{await c.pool.end();}
  }
- throw new Error('USAGE: recovery backup|witness|restore|status|attest|query-payment|query-refund|release');
+ throw new Error('RECOVERY_COMMAND_INVALID');
 }
 try{console.log(JSON.stringify(await main(),null,2));}catch(e){
  // Driver errors can embed SQL parameters or connection strings. Emit only controlled codes.

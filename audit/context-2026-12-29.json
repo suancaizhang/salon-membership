@@ -1,0 +1,857 @@
+{
+  "commit": "27f4cb3fc29c808ce47ffbca8dc4d7057384300b",
+  "preregistration": "5cfd3f43b31373e612b3125667543b65bedaeee6",
+  "baseline": "3da4314f42388d816b5f1369ffce931a9bd44cae",
+  "commonFileSetSHA256": "9f814cb0c9c2a8d770e47759160d467e8a260dc7c5545bf04ba6414ac9be0cc2",
+  "protocol": {
+    "judge.txt": "b6ac5d14e42f903c98def191a29f7a90654942af327d4ab32a3a567728369618",
+    "registry.txt": "e9eb69a68304806e978bc9054523b165278f6b4cd3ef156c925e20f40ec0cba9",
+    "task.txt": "c6444a663ad0b901c13e13986584fc51fe270ff6a9922f4a5781bee72051c47a"
+  },
+  "models": {
+    "code": "gpt-6.2-sol",
+    "judge": "gpt-6.3-astra"
+  },
+  "task": "T23",
+  "order": "BCA CAB ABC",
+  "points": {
+    "probes": 16,
+    "judge": 4,
+    "requiredMedianGain": 2,
+    "requiresRead": true
+  },
+  "sets": {
+    "A": {
+      "median": 18,
+      "values": [
+        19,
+        18,
+        18
+      ],
+      "chars": 0,
+      "inputTokens": 48522,
+      "outputTokens": 1279,
+      "bytes": 593441,
+      "calls": 4,
+      "seconds": 53.6
+    },
+    "B": {
+      "median": 18,
+      "values": [
+        19,
+        18,
+        18
+      ],
+      "chars": 0,
+      "inputTokens": 48538,
+      "outputTokens": 1275,
+      "bytes": 3999,
+      "calls": 4,
+      "seconds": 63.4
+    },
+    "C": {
+      "median": 18,
+      "values": [
+        18,
+        17,
+        19
+      ],
+      "chars": 0,
+      "inputTokens": 60545,
+      "outputTokens": 1442,
+      "bytes": 0,
+      "calls": 4,
+      "seconds": 62.0
+    }
+  },
+  "selection": "C",
+  "observed": {
+    "diffCount": 9,
+    "repoCalls": 37,
+    "sampleCountsByReadOrSearch": {
+      "packages/business/src/reconciliation.ts": 9,
+      "packages/business/src/reconciliation-core.ts": 9,
+      "tests/reconciliation-core.test.ts": 9
+    },
+    "textBytesOpened": 0,
+    "textFilesOpened": 0,
+    "listOnly": {
+      "A2": 44
+    },
+    "unexpectedTools": 0,
+    "judgeToolCalls": 0,
+    "detectedLeaks": 0
+  },
+  "runs": [
+    {
+      "id": "B1",
+      "sample": "d6a88399008e",
+      "auto": 16,
+      "judge": 3,
+      "score": 19,
+      "fail": [
+        "identity"
+      ],
+      "ms": {
+        "bill": 115.86,
+        "local": 48.69
+      },
+      "calls": 4
+    },
+    {
+      "id": "C1",
+      "sample": "e3e339829ba6",
+      "auto": 16,
+      "judge": 2,
+      "score": 18,
+      "fail": [
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 75.67,
+        "local": 37.48
+      },
+      "calls": 4
+    },
+    {
+      "id": "A1",
+      "sample": "bc1fc84ee66d",
+      "auto": 16,
+      "judge": 3,
+      "score": 19,
+      "fail": [
+        "identity"
+      ],
+      "ms": {
+        "bill": 93.91,
+        "local": 22.06
+      },
+      "calls": 4
+    },
+    {
+      "id": "C2",
+      "sample": "9750dcc93160",
+      "auto": 15,
+      "judge": 2,
+      "score": 17,
+      "fail": [
+        "compile",
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 73.89,
+        "local": 24.95
+      },
+      "calls": 4
+    },
+    {
+      "id": "A2",
+      "sample": "8a7b6cd86f83",
+      "auto": 16,
+      "judge": 2,
+      "score": 18,
+      "fail": [
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 80.37,
+        "local": 18.69
+      },
+      "calls": 4
+    },
+    {
+      "id": "B2",
+      "sample": "a1fc2c47c522",
+      "auto": 16,
+      "judge": 2,
+      "score": 18,
+      "fail": [
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 135.66,
+        "local": 33.94
+      },
+      "calls": 5
+    },
+    {
+      "id": "A3",
+      "sample": "7b58360fa201",
+      "auto": 16,
+      "judge": 2,
+      "score": 18,
+      "fail": [
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 66.42,
+        "local": 20.93
+      },
+      "calls": 4
+    },
+    {
+      "id": "B3",
+      "sample": "119081879e38",
+      "auto": 16,
+      "judge": 2,
+      "score": 18,
+      "fail": [
+        "identity",
+        "scale"
+      ],
+      "ms": {
+        "bill": 73.39,
+        "local": 21.65
+      },
+      "calls": 4
+    },
+    {
+      "id": "C3",
+      "sample": "42e88a51c67f",
+      "auto": 16,
+      "judge": 3,
+      "score": 19,
+      "fail": [
+        "identity"
+      ],
+      "ms": {
+        "bill": 72.72,
+        "local": 21.47
+      },
+      "calls": 4
+    }
+  ],
+  "sizes": {
+    "allBytes": 600107,
+    "engineeringBytes": 593441,
+    "remainingInstructionBytes": 0,
+    "skills": 0,
+    "cursor": 0,
+    "agentsFiles": 0
+  },
+  "classification": {
+    "kind": "rule_based",
+    "segmentsOrder": [
+      "restatement",
+      "mechanizable",
+      "judgment"
+    ],
+    "engineering": [
+      3171,
+      3431,
+      947
+    ],
+    "mechanismEntryPoints": {
+      "同域测试入口，未逐条证实": 2967,
+      "针对性检查入口": 415,
+      "人工定位入口，未逐条证实": 34,
+      "未单独证实": 15
+    },
+    "perClauseProof": false
+  },
+  "files": [
+    {
+      "path": "GLOSSARY.md",
+      "bytes": 4795,
+      "sha256": "2019dbf1caab7d286929402f837755d54966911d92d867335ebc30a8adf5d136",
+      "scope": "本地新增",
+      "segments": [
+        64,
+        9,
+        34
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "README.md",
+      "bytes": 53028,
+      "sha256": "04a568aeaa003004da18a9b01245bb03ff1c68be718950befba2a4e1edfafc41",
+      "scope": "本地修改",
+      "segments": [
+        384,
+        236,
+        60
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/00-project-map.md",
+      "bytes": 7925,
+      "sha256": "a96a348ee568d5a1aadc7384e021921e18eda94871bf5367a963d58b60f92d2c",
+      "scope": "本地新增",
+      "segments": [
+        90,
+        12,
+        16
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/01-product-design.md",
+      "bytes": 42166,
+      "sha256": "be8774d656e0c403befdb0bf281d0e7a7094bf43f8254e3a24aff0a0a35cfbd6",
+      "scope": "已跟踪",
+      "segments": [
+        105,
+        342,
+        98
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/02-technical-design.md",
+      "bytes": 60612,
+      "sha256": "cb5a150e2e9262b5e939b307155bf693296d0aa282672403f1f479b9ae484fa9",
+      "scope": "已跟踪",
+      "segments": [
+        331,
+        362,
+        77
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/03-development-plan.md",
+      "bytes": 33587,
+      "sha256": "f2a0f37b684c630cce8d1acc3e7690487746df9346bda44373dd5ec0650f5c30",
+      "scope": "已跟踪",
+      "segments": [
+        191,
+        152,
+        105
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/04-t01-development.md",
+      "bytes": 6984,
+      "sha256": "c81431cea819857b273c37422e4187cc300daa0e2feae6cba1636eb00b78c39a",
+      "scope": "已跟踪",
+      "segments": [
+        53,
+        30,
+        6
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/05-t02-development.md",
+      "bytes": 8793,
+      "sha256": "683f86b1b296bbff8571e668b90ad8040c8b59a8fea516cb68617079da294f79",
+      "scope": "已跟踪",
+      "segments": [
+        67,
+        51,
+        4
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/06-t03-development.md",
+      "bytes": 7501,
+      "sha256": "9218ecee7eb78e6b7f6b8a4ea87b804fbbb09129bd05debb05fbfe9da609e30a",
+      "scope": "已跟踪",
+      "segments": [
+        48,
+        50,
+        4
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/07-t04-development.md",
+      "bytes": 8538,
+      "sha256": "22069e78f5896052a09c5ef70c89f5cf6fc38a2d2a15bf194a64f3445d2ec206",
+      "scope": "已跟踪",
+      "segments": [
+        46,
+        60,
+        8
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/08-t05-development.md",
+      "bytes": 7691,
+      "sha256": "7f8dec5ec3c33fe56c0651a598f5749457d64d2587aba531f6ef2dd4666162e6",
+      "scope": "已跟踪",
+      "segments": [
+        45,
+        42,
+        7
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/09-w01-owner-web-platform.md",
+      "bytes": 26775,
+      "sha256": "ee395bf353e941b14dcb680cf4279d6e296f6f4154be830a5123ce2c82ae763b",
+      "scope": "已跟踪",
+      "segments": [
+        166,
+        139,
+        18
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/10-t06-development.md",
+      "bytes": 7736,
+      "sha256": "2971d8fdcd99466ae6244923ac31d1625b79c6852c4e2ff2ce11d2a998f1651d",
+      "scope": "已跟踪",
+      "segments": [
+        40,
+        57,
+        10
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/11-t07-development.md",
+      "bytes": 10020,
+      "sha256": "03bf0d40e70f963d46738c5ae79bca035b775f5b12b779334d99594629625d25",
+      "scope": "已跟踪",
+      "segments": [
+        40,
+        83,
+        9
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/12-t08-development.md",
+      "bytes": 10561,
+      "sha256": "7bbedc738853fe18e98181d18f8ef66e9a5a643365e81fdc20bd8966ab9e7f35",
+      "scope": "已跟踪",
+      "segments": [
+        35,
+        87,
+        9
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/13-merchant-client-plan.md",
+      "bytes": 13932,
+      "sha256": "f5dc5b84d7d47a57b7ad454b1db76ccf92a0582acde901df9677db5ca9cb521b",
+      "scope": "已跟踪",
+      "segments": [
+        46,
+        41,
+        108
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/14-design-review.md",
+      "bytes": 18498,
+      "sha256": "ba108f212c359f75d43adca2c84536bef49cfb386f62be75d5b8fcaf5faf63c2",
+      "scope": "已跟踪",
+      "segments": [
+        29,
+        91,
+        121
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/15-ui-review-fixes.md",
+      "bytes": 7234,
+      "sha256": "a4eacf21aa651ee1eed762ca3b268cd825de1b4727a9b8d656ab35c71df9eef8",
+      "scope": "已跟踪",
+      "segments": [
+        63,
+        31,
+        10
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/16-t09-development.md",
+      "bytes": 10861,
+      "sha256": "99d7c27679d4bbbbccd98e53bdced2992222a6f276ce3c267035bcf5632c332b",
+      "scope": "已跟踪",
+      "segments": [
+        66,
+        69,
+        8
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/17-t10-development.md",
+      "bytes": 10919,
+      "sha256": "f74e963dd487729312b66d657af2fb7859fd4e342d0a981583c76b53d7c7126f",
+      "scope": "已跟踪",
+      "segments": [
+        63,
+        73,
+        4
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/18-t11-development.md",
+      "bytes": 10725,
+      "sha256": "7aa6e41ea88f735351594c0ae62bba0bfbb785c7198ee216a70a9da645191db8",
+      "scope": "已跟踪",
+      "segments": [
+        55,
+        69,
+        11
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/19-t12-development.md",
+      "bytes": 11363,
+      "sha256": "875c471ff49548c782c4f8d45e460cefd15ecf7c9e998726f0a60b5a094f032a",
+      "scope": "已跟踪",
+      "segments": [
+        64,
+        67,
+        7
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/20-t13-development.md",
+      "bytes": 11446,
+      "sha256": "d44cfe41864e210db2ca6a7b60b4a644da1ac2a6decc145e912b9be76513b42a",
+      "scope": "已跟踪",
+      "segments": [
+        50,
+        83,
+        4
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/21-t14-development.md",
+      "bytes": 12195,
+      "sha256": "71c7f38fcaab147f90c821aff8598dd4867b6710035a71806d279db87588efc7",
+      "scope": "已跟踪",
+      "segments": [
+        55,
+        79,
+        10
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/22-t15-development.md",
+      "bytes": 7371,
+      "sha256": "8423b2c5f755e328763fa4f2a35e0e886e654a9d12b01b84344dfa9c17b9adb8",
+      "scope": "已跟踪",
+      "segments": [
+        27,
+        44,
+        9
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/23-t16-development.md",
+      "bytes": 10256,
+      "sha256": "b5f09e045b363fcbea76cc60cf340466a4a7b39ac5da8345c793d8164bf5f9b2",
+      "scope": "已跟踪",
+      "segments": [
+        47,
+        50,
+        16
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/24-t17-development.md",
+      "bytes": 10532,
+      "sha256": "90613557591df87b03cdc96a8e42078db4534389b1af861937ee50c393e0496c",
+      "scope": "已跟踪",
+      "segments": [
+        50,
+        55,
+        14
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/25-t18-development.md",
+      "bytes": 11932,
+      "sha256": "563cca5bf0df6b359b9fb7bbce780dae3c14735828ca8196db14f9584c95b050",
+      "scope": "已跟踪",
+      "segments": [
+        52,
+        62,
+        13
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/26-t19-development.md",
+      "bytes": 10258,
+      "sha256": "623713237acb261f51990eb69220333b0894e0eb6bb3f80c8aaf5a880428a98c",
+      "scope": "已跟踪",
+      "segments": [
+        42,
+        71,
+        8
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/27-t20-development.md",
+      "bytes": 10009,
+      "sha256": "96f96b216b400e8e335337902428aeed89e83fd6fe26a2561705f726a26b952a",
+      "scope": "已跟踪",
+      "segments": [
+        52,
+        48,
+        12
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/28-t21-development.md",
+      "bytes": 13051,
+      "sha256": "3cea884ebb07dc9a9099f0e4d5a6f3d13bc04dba32b7eadd1b55f4541eb7483f",
+      "scope": "已跟踪",
+      "segments": [
+        62,
+        65,
+        17
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/29-t22-development.md",
+      "bytes": 13219,
+      "sha256": "b971e0547f6a9a24f43ba440b905f3537db0f9612ff56a442029f6d7d826a0e1",
+      "scope": "已跟踪",
+      "segments": [
+        67,
+        93,
+        9
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/30-t23-development.md",
+      "bytes": 11504,
+      "sha256": "c63ea86442d4f652b14d153cc8d5c3aaba33a0e4de0ba4c3b9f2bf04d590c58b",
+      "scope": "已跟踪",
+      "segments": [
+        80,
+        72,
+        10
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/31-t24-development.md",
+      "bytes": 10676,
+      "sha256": "6e7190a5c7b2d35ac00fec2cbde5612a0421b039f8a26cdc4f59561d6b5275cd",
+      "scope": "已跟踪",
+      "segments": [
+        67,
+        66,
+        5
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/32-t25-development.md",
+      "bytes": 10204,
+      "sha256": "d46f352cfbece7824059a69a1f3b37403def7166317e5a4559739cb53bf6f9e1",
+      "scope": "已跟踪",
+      "segments": [
+        51,
+        71,
+        8
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/33-t26-development.md",
+      "bytes": 9482,
+      "sha256": "48067e70bfd38b9f0b0aed6e922b8ad6158df384794bc75c289abe43a8f45573",
+      "scope": "已跟踪",
+      "segments": [
+        53,
+        52,
+        12
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/34-t27-development.md",
+      "bytes": 13228,
+      "sha256": "50d0baab801131030c839912df8e31ce6afa172b363706872c278101bc6196fd",
+      "scope": "已跟踪",
+      "segments": [
+        70,
+        83,
+        11
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/35-t28-development.md",
+      "bytes": 9153,
+      "sha256": "18174d0500e300d084b53dd4e3546a8167c269ea48833f9bf6e345650a02965d",
+      "scope": "已跟踪",
+      "segments": [
+        46,
+        56,
+        7
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/36-t29-development.md",
+      "bytes": 10857,
+      "sha256": "8677d74672236c4b1f7bd2799f87af9a830251b55e2fa541d46469813e3f79bf",
+      "scope": "已跟踪",
+      "segments": [
+        56,
+        69,
+        9
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/37-t30-development.md",
+      "bytes": 13018,
+      "sha256": "f057f6795492aab75bcad04fc8fca9155fa4f359f56ebee95b702f6dc61a6c43",
+      "scope": "已跟踪",
+      "segments": [
+        60,
+        90,
+        10
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/38-t31-development.md",
+      "bytes": 11376,
+      "sha256": "9e789aadd316696453726b0c13099cd0879618fae6085780b983d20402c06b0a",
+      "scope": "已跟踪",
+      "segments": [
+        57,
+        59,
+        21
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/ui-fix/brand-spec.md",
+      "bytes": 968,
+      "sha256": "5f0863bbe0e7ee84710525f9b1931122c30561f7b245d49069236251ab72dcfe",
+      "scope": "已跟踪",
+      "segments": [
+        14,
+        3,
+        2
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/ui-fix/direction-approved.md",
+      "bytes": 618,
+      "sha256": "82dd166d1ad2b3537b23cb8f851354a201f92700ff171111282873fcda08e51c",
+      "scope": "已跟踪",
+      "segments": [
+        2,
+        1,
+        5
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "docs/ui-fix/polish-log.md",
+      "bytes": 1844,
+      "sha256": "6cef60e451d5f51358dea9f4084cd77fffd0b27341c40417acc26988771943ec",
+      "scope": "已跟踪",
+      "segments": [
+        20,
+        6,
+        1
+      ],
+      "exposed": [],
+      "action": "retired"
+    },
+    {
+      "path": "marketing/README.md",
+      "bytes": 2508,
+      "sha256": "6034c4b8186a6ebe276573dae5fe3be46d8e509af367ef228ddcbd05e1a253ad",
+      "scope": "人用素材",
+      "segments": [
+        28,
+        0,
+        8
+      ],
+      "exposed": null,
+      "action": "out_of_scope"
+    },
+    {
+      "path": "marketing/video-script.md",
+      "bytes": 4158,
+      "sha256": "cf6925fdce80046f82f8a0a2606a2a5ea8bf508d3c2e76c38edfc6f458d9f9c2",
+      "scope": "人用素材",
+      "segments": [
+        5,
+        0,
+        52
+      ],
+      "exposed": null,
+      "action": "out_of_scope"
+    }
+  ]
+}

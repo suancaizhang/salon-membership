@@ -4,7 +4,9 @@ export const publishSubjectInput=z.object({requestId:z.uuid(),expectedVersion:z.
 export type PublishSubjectInput=z.infer<typeof publishSubjectInput>;
 export interface StoreSubject {version:number;storeName:string;legalName:string;registrationNo:string;businessAddress:string}
 const fen=z.string().regex(/^(0|[1-9]\d{0,8})$/);
-export const publishOfferInput=z.object({requestId:z.uuid(),offerId:z.uuid(),expectedVersion:z.int().min(0),subjectVersion:z.int().min(1),name:z.string().trim().min(2).max(80),kind:z.enum(['stored_value','punch_card']),priceFen:z.string().regex(/^[1-9]\d{0,5}$/).refine(v=>BigInt(v)<=100000n,'单笔实付不得超过1000元'),bonusFen:fen,totalUses:z.int().min(1).max(10000).nullable(),services:z.array(z.object({serviceId:z.uuid(),serviceVersion:z.int().min(1)}).strict()).min(1).max(50),refundRule:z.string().trim().min(8).max(1500),agreementText:z.string().trim().min(4).max(1500),active:z.boolean()}).strict().superRefine((value,ctx)=>{
+const offerPriceFen = z.string().regex(/^[1-9]\d{0,5}$/)
+  .pipe(z.string().refine(value => BigInt(value) <= 100000n, '单笔实付不得超过1000元'));
+export const publishOfferInput=z.object({requestId:z.uuid(),offerId:z.uuid(),expectedVersion:z.int().min(0),subjectVersion:z.int().min(1),name:z.string().trim().min(2).max(80),kind:z.enum(['stored_value','punch_card']),priceFen:offerPriceFen,bonusFen:fen,totalUses:z.int().min(1).max(10000).nullable(),services:z.array(z.object({serviceId:z.uuid(),serviceVersion:z.int().min(1)}).strict()).min(1).max(50),refundRule:z.string().trim().min(8).max(1500),agreementText:z.string().trim().min(4).max(1500),active:z.boolean()}).strict().superRefine((value,ctx)=>{
   if(value.kind==='punch_card'&&(value.services.length!==1||value.totalUses===null||value.bonusFen!=='0'))ctx.addIssue({code:'custom',message:'次卡只对应一个服务和明确整数次数，不另设赠额'});
   if(value.kind==='stored_value'&&value.totalUses!==null)ctx.addIssue({code:'custom',message:'储值套餐不设置核销次数'});
   if(new Set(value.services.map(s=>s.serviceId)).size!==value.services.length)ctx.addIssue({code:'custom',message:'适用服务不可重复'});

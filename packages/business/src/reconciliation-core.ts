@@ -1,21 +1,31 @@
-import type {BillRow,BankFact,BillComparison,ReconciliationIssue,ReconciliationIssueKind} from '@salon/contracts';
+import type {BillAccount,BillRow,BankFact,BillComparison,ReconciliationIssue,ReconciliationIssueKind} from '@salon/contracts';
 import {digest} from './crypto';
 
 const identity=(r:BillRow|BankFact)=>JSON.stringify([r.kind,r.transactionId,r.kind==='refund'?r.refundNumber:null]);
-export function compareBill(rows:BillRow[],facts:BankFact[]):BillComparison{
+function group<T extends BillRow | BankFact>(groups: Map<string, T[]>, entry: T) {
+ const key = identity(entry);
+ const entries = groups.get(key);
+ if (entries) entries.push(entry);
+ else groups.set(key, [entry]);
+}
+
+export function compareBill(rows:BillRow[],facts:BankFact[],accountKey:BillAccount['key']):BillComparison{
  const result:BillComparison={matched:0,matchedPaymentFen:'0',matchedRefundRequestFen:'0',billPaymentFen:'0',billRefundRequestFen:'0',feeFen:'0',feesComplete:true,merchantIncomeFen:'0',issues:[]};
  const billGroups=new Map<string,BillRow[]>(),localGroups=new Map<string,BankFact[]>(),used=new Set<string>();
  const issue=(kind:ReconciliationIssueKind,message:string,bills:BillRow[],locals:BankFact[])=>{
   const billLines=bills.map(r=>r.line).sort((a,b)=>a-b),factIds=locals.map(f=>f.id).sort();
-  const item:ReconciliationIssue={key:digest(JSON.stringify({kind,billLines,factIds,message})),kind,message,billLines,factIds,amountFen:bills[0]?.amountFen||locals[0]?.amountFen||null,attemptId:locals.length===1?locals[0].attemptId:null,caseId:locals.length===1?locals[0].caseId:null};result.issues.push(item);
+  const entry = bills[0] ?? locals[0];
+  const transaction = entry ? identity(entry) : null;
+  const key = digest(JSON.stringify({accountKey,kind,transaction,billLines,factIds}));
+  const item:ReconciliationIssue={key,kind,message,billLines,factIds,amountFen:bills[0]?.amountFen||locals[0]?.amountFen||null,attemptId:locals.length===1?locals[0].attemptId:null,caseId:locals.length===1?locals[0].caseId:null};result.issues.push(item);
  };
- for(const f of facts){const key=identity(f);localGroups.set(key,[...localGroups.get(key)||[],f]);}
+ for(const f of facts)group(localGroups,f);
  for(const r of rows){
   const total=r.kind==='payment'?'billPaymentFen':'billRefundRequestFen';result[total]=(BigInt(result[total])+BigInt(r.amountFen)).toString();
   if(r.merchantIncomeFen===null)result.merchantIncomeFen=null;else if(result.merchantIncomeFen!==null)result.merchantIncomeFen=(BigInt(result.merchantIncomeFen)+BigInt(r.merchantIncomeFen)).toString();
   if(r.feeFen===null)result.feesComplete=false;else result.feeFen=(BigInt(result.feeFen)+BigInt(r.feeFen)).toString();
   if(r.kind==='refund'&&!r.refundNumber){issue('ambiguous_refund','账单退款缺少可定位的原退款请求号，不能仅凭金额猜配',[r],[]);continue;}
-  const key=identity(r);billGroups.set(key,[...billGroups.get(key)||[],r]);
+  group(billGroups,r);
  }
  for(const [key,bills] of billGroups){const locals=localGroups.get(key)||[];
   for(const f of locals)used.add(f.id);
